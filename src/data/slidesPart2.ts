@@ -244,73 +244,1065 @@ POST /v1/rides/book { pickup, drop, surgeId }
     },
   },
 
-  // SLIDE 9: THE 5 BUILDING BLOCKS
+  // BUILDING BLOCK 01: CLIENT, SERVER & API (Customer, Waiter & Kitchen)
   {
-    id: 'five-building-blocks',
+    id: 'bb-client-server-api',
     actIndex: 2,
     actLabel: '02 / UBER SYSTEM DESIGN',
-    title: 'The 5 Building Blocks (Starter Pack)',
-    steps: 5,
-    notes:
-      'Step through the 5 restaurant analogies: (1) Client/Waiter/Kitchen, (2) Restaurant Host = Load Balancer, (3) Desk Notebook vs. Library = RAM Cache vs. Disk, (4) Café Token = Async Queue, (5) Latency vs. Throughput.',
+    title: 'Building Block 1: Client, Server & API',
+    steps: 2,
+    notes: '',
     render() {
       return `
-        <div class="slide">
+        <div class="slide" style="gap:16px;">
           <div class="slide-head">
             <div>
-              <div class="kicker">03 · STARTER PACK</div>
-              <h2 class="title">The <span class="hl-yellow">5 Building Blocks</span></h2>
-              <p class="subtitle">Every giant backend — Uber, Zomato, Swiggy — is just these 5 ideas composed cleanly.</p>
+              <div class="kicker">BUILDING BLOCK 01 · CLIENT, SERVER &amp; API</div>
+              <h2 class="title">Customer, <span class="hl-blue">Waiter</span> &amp; Kitchen.</h2>
+              <p class="subtitle">Your phone (<strong>Client</strong>) orders through the <strong>API</strong> (Waiter) — it never walks straight into the Kitchen (<strong>Server &amp; DB</strong>).</p>
+            </div>
+            <div class="row">
+              <button id="bb1-order" class="btn btn-yellow">🍽️ Order via Waiter</button>
+              <button id="bb1-rush" class="btn btn-rose">🚫 Walk into Kitchen</button>
             </div>
           </div>
 
-          <div class="grid-2">
-            <div class="card" data-step="1">
-              <div class="between"><span class="badge blue">01 · CLIENT, SERVER &amp; API</span><span>🍽️</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Customer, Kitchen &amp; Waiter</h3>
-              <p class="small muted" style="margin:0;">Customer (<strong>Client</strong>) orders via the Waiter (<strong>API</strong>) — never walking straight into the Kitchen (<strong>Server</strong>).</p>
-            </div>
+          <canvas id="bb1-canvas" class="sim-canvas" style="height:310px;"></canvas>
 
-            <div class="card" data-step="2">
-              <div class="between"><span class="badge yellow">02 · LOAD BALANCER</span><span>🧭</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">The Restaurant Host</h3>
-              <p class="small muted" style="margin:0;">Routes incoming guests to empty tables so no single server collapses under 50 orders.</p>
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="stat-k">Customer = Client</div>
+              <div class="stat-v" style="font-size:1.12rem;">Phone / Browser UI</div>
             </div>
-
-            <div class="card" data-step="3">
-              <div class="between"><span class="badge rose">03 · CACHING (RAM vs. DISK)</span><span>📓</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Desk Notebook vs. Walking to the Library</h3>
-              <p class="small muted" style="margin:0;">Read hot data from <strong>RAM / Redis (~0.1ms)</strong> instead of walking to the Disk DB (~15ms) every time.</p>
+            <div class="stat-card">
+              <div class="stat-k">Waiter = API</div>
+              <div id="bb1-status" class="stat-v" style="font-size:1.12rem;">Takes order &amp; brings JSON</div>
             </div>
-
-            <div class="card" data-step="4">
-              <div class="between"><span class="badge teal">04 · QUEUES (ASYNC WORK)</span><span>🎫</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Café Token Counter</h3>
-              <p class="small muted" style="margin:0;">Get a token so the billing counter stays unblocked while workers brew your coffee asynchronously.</p>
-            </div>
-          </div>
-
-          <div class="card card-yellow" data-step="5" style="padding:14px 20px;">
-            <div class="between">
-              <div class="row">
-                <span class="badge ink">05 · QUICK TERMS</span>
-                <strong style="font-family:var(--font-display); font-size:1.1rem;">Latency (Speed) vs. Throughput (Volume)</strong>
-              </div>
-              <span class="mono small">Think of a water pipe</span>
-            </div>
-            <div class="grid-2 mt-sm">
-              <div class="card-flat" style="padding:10px 14px;">
-                <strong>Latency = Speed of 1 drop</strong> <span class="mono" style="float:right;">18 ms</span>
-                <div class="small muted">How fast a single request finishes.</div>
-              </div>
-              <div class="card-flat" style="padding:10px 14px;">
-                <strong>Throughput = Width of pipe</strong> <span class="mono" style="float:right;">45k req/s</span>
-                <div class="small muted">How many requests finish every second.</div>
-              </div>
+            <div class="stat-card">
+              <div class="stat-k">Kitchen = Server + DB</div>
+              <div class="stat-v" style="font-size:1.12rem;">Protected behind wall</div>
             </div>
           </div>
         </div>
       `;
+    },
+    onEnter() {
+      const canvas = document.getElementById('bb1-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let mode: 'idle' | 'waiter' | 'breach' = 'waiter';
+      let tick = 0;
+      let rafId = 0;
+
+      const trigger = (m: 'waiter' | 'breach') => {
+        mode = m;
+        tick = 0;
+        const st = document.getElementById('bb1-status');
+        if (st) {
+          st.textContent = m === 'waiter' ? 'POST /order → 200 OK ✓' : '403 FORBIDDEN · Blocked!';
+          st.style.color = m === 'waiter' ? '#138a7f' : '#d6286e';
+        }
+      };
+
+      document.getElementById('bb1-order')?.addEventListener('click', () => trigger('waiter'));
+      document.getElementById('bb1-rush')?.addEventListener('click', () => trigger('breach'));
+      (this as unknown as { _trig?: (m: 'waiter' | 'breach') => void })._trig = trigger;
+
+      const box = (x: number, y: number, bw: number, bh: number, title: string, sub: string, bg: string) => {
+        ctx.fillStyle = '#141413';
+        ctx.beginPath();
+        ctx.roundRect(x + 4, y + 4, bw, bh, 16);
+        ctx.fill();
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, bh, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 14px "Zimula", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, x + bw / 2, y + bh / 2 - 4);
+        ctx.fillStyle = '#4E4A44';
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.fillText(sub, x + bw / 2, y + bh / 2 + 16);
+        ctx.textAlign = 'left';
+      };
+
+      const draw = () => {
+        tick = (tick + 1) % 190;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const cy = h / 2;
+        const custX = 34;
+        const kitX = w - 226;
+        const wallX = kitX - 36;
+
+        // Kitchen security wall
+        ctx.strokeStyle = mode === 'breach' ? '#F05D9B' : 'rgba(20,20,19,0.28)';
+        ctx.lineWidth = mode === 'breach' ? 3 : 2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(wallX, 26);
+        ctx.lineTo(wallX, h - 26);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = mode === 'breach' ? '#d6286e' : '#847E75';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('STAFF / API ONLY', wallX, 20);
+        ctx.textAlign = 'left';
+
+        // Floor path
+        ctx.strokeStyle = 'rgba(20,20,19,0.16)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(custX + 190, cy);
+        ctx.lineTo(kitX, cy);
+        ctx.stroke();
+
+        box(custX, cy - 58, 190, 116, '📱 Customer Table', 'CLIENT (Phone App)', '#FEF6D8');
+        box(kitX, cy - 58, 192, 116, '🍳 Kitchen', 'SERVER + DATABASE', '#EEF2FF');
+
+        if (mode === 'waiter') {
+          const p = tick / 190;
+          const startX = custX + 215;
+          const endX = kitX - 25;
+          let wx = startX;
+          let label = '📝 POST /order { biryani }';
+          let pillBg = '#F7C948';
+
+          if (p < 0.36) {
+            wx = startX + (p / 0.36) * (endX - startX);
+          } else if (p < 0.62) {
+            wx = endX;
+            label = '🔥 Chef cooking...';
+            pillBg = '#8FA8FF';
+          } else {
+            const ret = (p - 0.62) / 0.38;
+            wx = endX - ret * (endX - startX);
+            label = '🍛 200 OK · Hot Biryani!';
+            pillBg = '#1BA89B';
+          }
+
+          ctx.fillStyle = pillBg;
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(wx, cy, 24, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = pillBg === '#1BA89B' ? '#FFFFFF' : '#141413';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('API', wx, cy + 4);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.roundRect(wx - 92, cy - 64, 184, 28, 9);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText(label, wx, cy - 46);
+          ctx.textAlign = 'left';
+        } else if (mode === 'breach') {
+          const p = (tick % 110) / 110;
+          const startX = custX + 215;
+          const hitX = wallX - 24;
+          const cxPos = p < 0.48 ? startX + (p / 0.48) * (hitX - startX) : hitX - ((p - 0.48) / 0.52) * 90;
+
+          ctx.fillStyle = '#F05D9B';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(cxPos, cy, 22, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('USER', cxPos, cy + 4);
+
+          if (p >= 0.44) {
+            ctx.fillStyle = '#FDEBF3';
+            ctx.strokeStyle = '#F05D9B';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(wallX - 110, cy - 68, 220, 30, 10);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#d6286e';
+            ctx.font = '700 11px "JetBrains Mono", monospace';
+            ctx.fillText('✕ 403 FORBIDDEN · NO DB ACCESS', wallX, cy - 49);
+          }
+          ctx.textAlign = 'left';
+        }
+
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
+    },
+    onStep(step) {
+      (this as unknown as { _trig?: (m: 'waiter' | 'breach') => void })._trig?.(step >= 2 ? 'breach' : 'waiter');
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
+    },
+  },
+
+  // BUILDING BLOCK 02: LOAD BALANCER (The Restaurant Host)
+  {
+    id: 'bb-load-balancer',
+    actIndex: 2,
+    actLabel: '02 / UBER SYSTEM DESIGN',
+    title: 'Building Block 2: Load Balancer',
+    steps: 2,
+    notes: '',
+    render() {
+      return `
+        <div class="slide" style="gap:16px;">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">BUILDING BLOCK 02 · LOAD BALANCER</div>
+              <h2 class="title">The <span class="hl-yellow">Restaurant Host</span>.</h2>
+              <p class="subtitle">Without a host, everyone crowds Server 1 until it melts. A <strong>Load Balancer</strong> fans traffic evenly across servers.</p>
+            </div>
+            <div class="row">
+              <button id="bb2-no" class="btn btn-rose">❌ No Host</button>
+              <button id="bb2-yes" class="btn">✅ With Load Balancer</button>
+            </div>
+          </div>
+
+          <canvas id="bb2-canvas" class="sim-canvas" style="height:310px;"></canvas>
+
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="stat-k">Server A Load</div>
+              <div id="bb2-sa" class="stat-v" style="color:#d6286e;">100% 🔥</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Server B &amp; C Load</div>
+              <div id="bb2-sbc" class="stat-v">0% (Idle!)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Result</div>
+              <div id="bb2-res" class="stat-v" style="color:#d6286e;">503 Crashes</div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const canvas = document.getElementById('bb2-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let balanced = false;
+      let rafId = 0;
+      let tick = 0;
+      let rr = 0;
+
+      type Guest = { p: number; target: number; color: string };
+      let guests: Guest[] = [];
+      const colors = ['#F7C948', '#8FA8FF', '#1BA89B', '#F05D9B'];
+
+      const setMode = (b: boolean) => {
+        balanced = b;
+        guests = [];
+        const bNo = document.getElementById('bb2-no');
+        const bYes = document.getElementById('bb2-yes');
+        const sa = document.getElementById('bb2-sa');
+        const sbc = document.getElementById('bb2-sbc');
+        const res = document.getElementById('bb2-res');
+        if (bNo) bNo.className = !b ? 'btn btn-rose' : 'btn';
+        if (bYes) bYes.className = b ? 'btn btn-teal' : 'btn';
+        if (sa) { sa.textContent = b ? '34% ✓' : '100% 🔥'; sa.style.color = b ? '#138a7f' : '#d6286e'; }
+        if (sbc) { sbc.textContent = b ? '33% / 33% ✓' : '0% (Idle!)'; sbc.style.color = b ? '#138a7f' : '#141413'; }
+        if (res) { res.textContent = b ? 'Smooth & Fast ✓' : '503 Crashes'; res.style.color = b ? '#138a7f' : '#d6286e'; }
+      };
+
+      document.getElementById('bb2-no')?.addEventListener('click', () => setMode(false));
+      document.getElementById('bb2-yes')?.addEventListener('click', () => setMode(true));
+      (this as unknown as { _set?: (b: boolean) => void })._set = setMode;
+      setMode(false);
+
+      const draw = () => {
+        tick += 1;
+        if (tick % 16 === 0) {
+          const target = balanced ? rr % 3 : 0;
+          rr += 1;
+          guests.push({ p: 0, target, color: colors[rr % colors.length] });
+        }
+        guests.forEach((g) => { g.p += 0.014; });
+        guests = guests.filter((g) => g.p <= 1);
+
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const doorX = 92;
+        const hostX = w * 0.44;
+        const srvX = w - 210;
+        const midY = h / 2;
+        const srvYs = [h * 0.22, h * 0.5, h * 0.78];
+
+        // Wires
+        ctx.strokeStyle = 'rgba(20,20,19,0.2)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(doorX + 66, midY);
+        ctx.lineTo(hostX, midY);
+        srvYs.forEach((sy, idx) => {
+          if (balanced || idx === 0) {
+            ctx.moveTo(hostX, midY);
+            ctx.lineTo(srvX, sy);
+          }
+        });
+        ctx.stroke();
+
+        // Entrance box
+        ctx.fillStyle = '#FEF6D8';
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(26, midY - 40, 132, 80, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 12px "Zimula", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('🚪 Incoming', 92, midY - 4);
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText('10k req / sec', 92, midY + 14);
+
+        // Host / Load Balancer Node
+        if (balanced) {
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.roundRect(hostX - 67, midY - 37, 140, 74, 14);
+          ctx.fill();
+          ctx.fillStyle = '#F7C948';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(hostX - 70, midY - 40, 140, 74, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 12.5px "Zimula", sans-serif';
+          ctx.fillText('🧭 Host (LB)', hostX, midY - 5);
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.fillText('Round-Robin', hostX, midY + 13);
+        } else {
+          ctx.strokeStyle = '#F05D9B';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.roundRect(hostX - 62, midY - 28, 124, 56, 12);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#d6286e';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText('NO HOST', hostX, midY + 4);
+        }
+
+        // Moving Guests
+        guests.forEach((g) => {
+          let gx: number;
+          let gy: number;
+          if (g.p < 0.45) {
+            const sub = g.p / 0.45;
+            gx = (doorX + 66) + sub * (hostX - (doorX + 66));
+            gy = midY;
+          } else {
+            const sub = (g.p - 0.45) / 0.55;
+            gx = hostX + sub * (srvX - hostX);
+            gy = midY + sub * (srvYs[g.target] - midY);
+          }
+          ctx.fillStyle = !balanced ? '#F05D9B' : g.color;
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(gx, gy, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        // 3 Server Tables with Live Load Bars
+        ['Server A', 'Server B', 'Server C'].forEach((name, idx) => {
+          const sy = srvYs[idx];
+          const hot = !balanced && idx === 0;
+          const idle = !balanced && idx > 0;
+          const loadPct = hot ? 1 : idle ? 0.04 : 0.34;
+          const bg = hot ? '#FDEBF3' : idle ? '#FAF8F4' : '#E3F7F4';
+
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.roundRect(srvX + 3, sy - 31, 180, 62, 12);
+          ctx.fill();
+          ctx.fillStyle = bg;
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(srvX, sy - 34, 180, 62, 12);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(hot ? `${name} 🔥` : name, srvX + 12, sy - 11);
+          ctx.fillStyle = hot ? '#d6286e' : '#4E4A44';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.fillText(hot ? '100%' : idle ? '0%' : '34%', srvX + 168, sy - 11);
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.roundRect(srvX + 12, sy + 2, 156, 14, 6);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = hot ? '#F05D9B' : '#1BA89B';
+          ctx.beginPath();
+          ctx.roundRect(srvX + 13.5, sy + 3.5, Math.max(4, 153 * loadPct), 11, 5);
+          ctx.fill();
+          ctx.textAlign = 'left';
+        });
+
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
+    },
+    onStep(step) {
+      (this as unknown as { _set?: (b: boolean) => void })._set?.(step >= 2);
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
+    },
+  },
+
+  // BUILDING BLOCK 03: CACHING (Desk Notebook vs. Walking to the Library)
+  {
+    id: 'bb-caching',
+    actIndex: 2,
+    actLabel: '02 / UBER SYSTEM DESIGN',
+    title: 'Building Block 3: Caching (RAM vs. Disk)',
+    steps: 2,
+    notes: '',
+    render() {
+      return `
+        <div class="slide" style="gap:16px;">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">BUILDING BLOCK 03 · CACHING (RAM VS. DISK)</div>
+              <h2 class="title"><span class="hl-rose">Desk Notebook</span> vs. City Library.</h2>
+              <p class="subtitle">1st request walks to the Disk DB (<strong>15 ms</strong>) and jots the answer in RAM. Every repeat request reads the desk notebook in <strong>0.1 ms</strong>.</p>
+            </div>
+            <div class="row">
+              <button id="bb3-ask" class="btn btn-yellow">🔍 Ask "Top 10 Places"</button>
+              <button id="bb3-clear" class="btn">↺ Clear Cache</button>
+            </div>
+          </div>
+
+          <canvas id="bb3-canvas" class="sim-canvas" style="height:310px;"></canvas>
+
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="stat-k">Last Lookup</div>
+              <div id="bb3-type" class="stat-v">Press Ask →</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Response Time</div>
+              <div id="bb3-ms" class="stat-v">—</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Speedup</div>
+              <div id="bb3-spd" class="stat-v">150× faster in RAM</div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const canvas = document.getElementById('bb3-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let cached = false;
+      let anim: 'none' | 'miss' | 'hit' = 'none';
+      let tick = 0;
+      let rafId = 0;
+
+      const ask = () => {
+        tick = 0;
+        const typeEl = document.getElementById('bb3-type');
+        const msEl = document.getElementById('bb3-ms');
+        if (!cached) {
+          anim = 'miss';
+          if (typeEl) { typeEl.textContent = 'CACHE MISS (Walking...)'; typeEl.style.color = '#d6286e'; }
+          if (msEl) { msEl.textContent = '15.0 ms'; msEl.style.color = '#d6286e'; }
+        } else {
+          anim = 'hit';
+          if (typeEl) { typeEl.textContent = 'CACHE HIT ⚡'; typeEl.style.color = '#138a7f'; }
+          if (msEl) { msEl.textContent = '0.1 ms'; msEl.style.color = '#138a7f'; }
+        }
+      };
+
+      const clearCache = () => {
+        cached = false;
+        anim = 'none';
+        const typeEl = document.getElementById('bb3-type');
+        const msEl = document.getElementById('bb3-ms');
+        if (typeEl) { typeEl.textContent = 'Cache cleared'; typeEl.style.color = '#141413'; }
+        if (msEl) { msEl.textContent = '—'; msEl.style.color = '#141413'; }
+      };
+
+      document.getElementById('bb3-ask')?.addEventListener('click', ask);
+      document.getElementById('bb3-clear')?.addEventListener('click', clearCache);
+      (this as unknown as { _ask?: () => void })._ask = ask;
+
+      const drawBox = (x: number, y: number, bw: number, bh: number, title: string, sub: string, bg: string) => {
+        ctx.fillStyle = '#141413';
+        ctx.beginPath();
+        ctx.roundRect(x + 4, y + 4, bw, bh, 14);
+        ctx.fill();
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, bh, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 13.5px "Zimula", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, x + bw / 2, y + bh / 2 - 4);
+        ctx.fillStyle = '#4E4A44';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(sub, x + bw / 2, y + bh / 2 + 15);
+        ctx.textAlign = 'left';
+      };
+
+      const draw = () => {
+        if (anim === 'miss') {
+          tick += 1;
+          if (tick === 115) cached = true;
+          if (tick > 130) anim = 'none';
+        } else if (anim === 'hit') {
+          tick += 1;
+          if (tick > 40) anim = 'none';
+        }
+
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const cy = h / 2;
+        const deskX = 36;
+        const noteX = 248;
+        const libX = w - 224;
+
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(deskX + 168, cy);
+        ctx.lineTo(noteX, cy);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(20,20,19,0.22)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.moveTo(noteX + 178, cy);
+        ctx.lineTo(libX, cy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = '#847E75';
+        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('← LONG DISK TRIP (15 ms) →', (noteX + 178 + libX) / 2, cy - 16);
+        ctx.textAlign = 'left';
+
+        drawBox(deskX, cy - 54, 168, 108, '🖥️ Your Server', 'Handles request', '#EEF2FF');
+        drawBox(
+          noteX,
+          cy - 54,
+          178,
+          108,
+          '📓 Desk Notebook',
+          cached ? 'REDIS · CACHED ✓' : 'REDIS · EMPTY',
+          cached ? '#FEF6D8' : '#FFFFFF'
+        );
+        drawBox(libX, cy - 54, 188, 108, '🏛️ City Library', 'DISK DATABASE', '#FDEBF3');
+
+        if (anim === 'miss') {
+          const p = Math.min(1, tick / 115);
+          const start = noteX + 188;
+          const end = libX - 10;
+          const px = p < 0.5 ? start + (p / 0.5) * (end - start) : end - ((p - 0.5) / 0.5) * (end - start);
+          ctx.fillStyle = p < 0.5 ? '#F05D9B' : '#F7C948';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, cy, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(p < 0.5 ? 'Walking to Library...' : 'Saving to Desk Notebook!', px, cy + 28);
+          ctx.textAlign = 'left';
+        } else if (anim === 'hit') {
+          const p = Math.min(1, tick / 28);
+          const start = deskX + 168;
+          const end = noteX;
+          const px = p < 0.5 ? start + (p / 0.5) * (end - start) : end - ((p - 0.5) / 0.5) * (end - start);
+          ctx.fillStyle = '#1BA89B';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(px, cy, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#138a7f';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚡ INSTANT HIT · 0.1 ms!', noteX + 89, cy - 70);
+          ctx.textAlign = 'left';
+        }
+
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
+    },
+    onStep(step) {
+      if (step === 1 || step === 2) (this as unknown as { _ask?: () => void })._ask?.();
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
+    },
+  },
+
+  // BUILDING BLOCK 04: QUEUES / ASYNC WORK (The Café Token Counter)
+  {
+    id: 'bb-queues',
+    actIndex: 2,
+    actLabel: '02 / UBER SYSTEM DESIGN',
+    title: 'Building Block 4: Queues (Async Work)',
+    steps: 2,
+    notes: '',
+    render() {
+      return `
+        <div class="slide" style="gap:16px;">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">BUILDING BLOCK 04 · QUEUES (ASYNC WORK)</div>
+              <h2 class="title">The <span class="hl-teal">Café Token Counter</span>.</h2>
+              <p class="subtitle">Don't freeze the billing counter while brewing coffee. Hand out a <strong>Token</strong> so background workers brew asynchronously.</p>
+            </div>
+            <div class="row">
+              <button id="bb4-sync" class="btn btn-rose">❌ Wait at Counter (Sync)</button>
+              <button id="bb4-async" class="btn">✅ Token Queue (Async)</button>
+            </div>
+          </div>
+
+          <canvas id="bb4-canvas" class="sim-canvas" style="height:310px;"></canvas>
+
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="stat-k">Billing Counter (API)</div>
+              <div id="bb4-api" class="stat-v" style="color:#d6286e;">BLOCKED (3s / user)</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Line Behind You</div>
+              <div id="bb4-line" class="stat-v" style="color:#d6286e;">Frozen &amp; Timing Out</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Tech Equivalent</div>
+              <div id="bb4-tech" class="stat-v" style="font-size:1.12rem;">Blocking Request</div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const canvas = document.getElementById('bb4-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let asyncMode = false;
+      let tick = 0;
+      let rafId = 0;
+
+      const setMode = (a: boolean) => {
+        asyncMode = a;
+        tick = 0;
+        const bS = document.getElementById('bb4-sync');
+        const bA = document.getElementById('bb4-async');
+        const api = document.getElementById('bb4-api');
+        const line = document.getElementById('bb4-line');
+        const tech = document.getElementById('bb4-tech');
+        if (bS) bS.className = !a ? 'btn btn-rose' : 'btn';
+        if (bA) bA.className = a ? 'btn btn-teal' : 'btn';
+        if (api) { api.textContent = a ? 'OPEN (20 ms token)' : 'BLOCKED (3s / user)'; api.style.color = a ? '#138a7f' : '#d6286e'; }
+        if (line) { line.textContent = a ? 'Moving Smoothly ✓' : 'Frozen & Timing Out'; line.style.color = a ? '#138a7f' : '#d6286e'; }
+        if (tech) tech.textContent = a ? 'Kafka / BullMQ + Workers' : 'Blocking Request';
+      };
+
+      document.getElementById('bb4-sync')?.addEventListener('click', () => setMode(false));
+      document.getElementById('bb4-async')?.addEventListener('click', () => setMode(true));
+      (this as unknown as { _set?: (a: boolean) => void })._set = setMode;
+      setMode(false);
+
+      const draw = () => {
+        tick += 1;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const cy = h / 2;
+        const regX = 240;
+        const qX = 430;
+        const barX = w - 210;
+
+        ctx.fillStyle = '#141413';
+        ctx.beginPath();
+        ctx.roundRect(regX + 3, cy - 51, 146, 102, 14);
+        ctx.fill();
+        ctx.fillStyle = asyncMode ? '#E3F7F4' : '#FDEBF3';
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(regX, cy - 54, 146, 102, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 13px "Zimula", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('💳 Billing Counter', regX + 73, cy - 10);
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = asyncMode ? '#138a7f' : '#d6286e';
+        ctx.fillText(asyncMode ? 'FAST · 20ms ✓' : 'STUCK BREWING...', regX + 73, cy + 12);
+
+        if (!asyncMode) {
+          for (let i = 0; i < 5; i += 1) {
+            const cx = regX - 30 - i * 40;
+            ctx.fillStyle = i === 0 ? '#F7C948' : '#F05D9B';
+            ctx.strokeStyle = '#141413';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = i === 0 ? '#141413' : '#FFFFFF';
+            ctx.font = '700 9px "JetBrains Mono", monospace';
+            ctx.fillText(`#${i + 1}`, cx, cy + 3);
+          }
+          ctx.fillStyle = '#d6286e';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText('😤 4 customers blocked waiting on #1', 124, cy + 44);
+
+          const brewPct = (tick % 140) / 140;
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(barX, cy - 48, 176, 96, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 13px "Zimula", sans-serif';
+          ctx.fillText('☕ Barista (Slow)', barX + 88, cy - 12);
+          ctx.fillStyle = '#F4EFE6';
+          ctx.beginPath();
+          ctx.roundRect(barX + 16, cy + 6, 144, 16, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#F05D9B';
+          ctx.beginPath();
+          ctx.roundRect(barX + 17.5, cy + 7.5, Math.max(6, 141 * brewPct), 13, 6);
+          ctx.fill();
+        } else {
+          const cProg = (tick % 44) / 44;
+          const cx = 36 + cProg * (regX - 50);
+          ctx.fillStyle = '#1BA89B';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 13, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#138a7f';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText('Pay → Get Token → Step aside!', 122, cy + 44);
+
+          const beltW = barX - qX - 24;
+          ctx.fillStyle = '#FEF6D8';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(qX, cy - 34, beltW, 68, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText('🎫 TOKEN QUEUE (KAFKA)', qX + beltW / 2, cy - 44);
+
+          for (let i = 0; i < 4; i += 1) {
+            const offset = ((tick * 1.4 + i * (beltW / 4)) % (beltW - 56));
+            const tx = qX + 10 + offset;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.strokeStyle = '#141413';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(tx, cy - 16, 46, 32, 8);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#141413';
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.fillText(`#${41 + i}`, tx + 23, cy + 4);
+          }
+
+          [cy - 56, cy + 56].forEach((by, idx) => {
+            const pct = ((tick + idx * 35) % 70) / 70;
+            ctx.fillStyle = '#E3F7F4';
+            ctx.strokeStyle = '#141413';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(barX, by - 36, 176, 72, 14);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#141413';
+            ctx.font = '700 12px "Zimula", sans-serif';
+            ctx.fillText(`☕ Worker #${idx + 1}`, barX + 88, by - 8);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.roundRect(barX + 16, by + 6, 144, 14, 7);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = '#1BA89B';
+            ctx.beginPath();
+            ctx.roundRect(barX + 17.5, by + 7.5, Math.max(6, 141 * pct), 11, 5);
+            ctx.fill();
+          });
+        }
+        ctx.textAlign = 'left';
+
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
+    },
+    onStep(step) {
+      (this as unknown as { _set?: (a: boolean) => void })._set?.(step >= 2);
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
+    },
+  },
+
+  // BUILDING BLOCK 05: LATENCY VS. THROUGHPUT (The Interactive Water Pipe)
+  {
+    id: 'bb-latency-throughput',
+    actIndex: 2,
+    actLabel: '02 / UBER SYSTEM DESIGN',
+    title: 'Building Block 5: Latency vs. Throughput',
+    steps: 2,
+    notes: '',
+    render() {
+      return `
+        <div class="slide" style="gap:16px;">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">BUILDING BLOCK 05 · SPEED VS. VOLUME</div>
+              <h2 class="title"><span class="hl-yellow">Latency</span> vs. <span class="hl-blue">Throughput</span>.</h2>
+              <p class="subtitle"><strong>Latency</strong> is how fast 1 drop travels through the pipe. <strong>Throughput</strong> is how wide the pipe is (drops per second).</p>
+            </div>
+            <div class="row">
+              <button id="bb5-fast" class="btn btn-yellow">⚡ Fast &amp; Narrow</button>
+              <button id="bb5-wide" class="btn btn-blue">🌊 Wide &amp; High-Volume</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:14px;">
+            <div class="card" style="padding:12px 18px;">
+              <div class="between">
+                <span class="mono small muted">DROP SPEED (LATENCY)</span>
+                <strong id="bb5-lat-val" class="mono">18 ms (Fast)</strong>
+              </div>
+              <input id="bb5-speed" type="range" min="1" max="5" step="1" value="5" style="margin-top:8px;" />
+            </div>
+            <div class="card" style="padding:12px 18px;">
+              <div class="between">
+                <span class="mono small muted">PIPE WIDTH (THROUGHPUT)</span>
+                <strong id="bb5-tp-val" class="mono">1 lane (Narrow)</strong>
+              </div>
+              <input id="bb5-width" type="range" min="1" max="6" step="1" value="1" style="margin-top:8px;" />
+            </div>
+          </div>
+
+          <canvas id="bb5-canvas" class="sim-canvas" style="height:265px;"></canvas>
+        </div>
+      `;
+    },
+    onEnter() {
+      const canvas = document.getElementById('bb5-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const speedEl = document.getElementById('bb5-speed') as HTMLInputElement | null;
+      const widthEl = document.getElementById('bb5-width') as HTMLInputElement | null;
+
+      let speed = 5;
+      let lanes = 1;
+      let rafId = 0;
+      let t = 0;
+
+      const syncLabels = () => {
+        const msMap: Record<number, string> = { 1: '240 ms (Slow)', 2: '140 ms', 3: '80 ms', 4: '35 ms', 5: '12 ms (Fast)' };
+        const lv = document.getElementById('bb5-lat-val');
+        const tv = document.getElementById('bb5-tp-val');
+        if (lv) lv.textContent = msMap[speed] ?? '40 ms';
+        if (tv) tv.textContent = `${lanes * speed * 1500} req/s (${lanes} ${lanes === 1 ? 'lane' : 'lanes'})`;
+      };
+
+      const applyPreset = (s: number, l: number) => {
+        speed = s;
+        lanes = l;
+        if (speedEl) speedEl.value = String(s);
+        if (widthEl) widthEl.value = String(l);
+        syncLabels();
+      };
+
+      speedEl?.addEventListener('input', () => { speed = Number(speedEl.value); syncLabels(); });
+      widthEl?.addEventListener('input', () => { lanes = Number(widthEl.value); syncLabels(); });
+      document.getElementById('bb5-fast')?.addEventListener('click', () => applyPreset(5, 1));
+      document.getElementById('bb5-wide')?.addEventListener('click', () => applyPreset(3, 6));
+      (this as unknown as { _preset?: (s: number, l: number) => void })._preset = applyPreset;
+      syncLabels();
+
+      const draw = () => {
+        t += 1;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        const cy = h / 2;
+        const pipeX = 76;
+        const pipeW = w - 152;
+        const pipeH = 34 + lanes * 26;
+        const pipeY = cy - pipeH / 2;
+
+        ctx.fillStyle = '#141413';
+        ctx.beginPath();
+        ctx.roundRect(pipeX + 4, pipeY + 4, pipeW, pipeH, 18);
+        ctx.fill();
+        ctx.fillStyle = '#EEF2FF';
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(pipeX, pipeY, pipeW, pipeH, 18);
+        ctx.fill();
+        ctx.stroke();
+
+        [pipeX - 10, pipeX + pipeW - 8].forEach((fx) => {
+          ctx.fillStyle = '#F7C948';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(fx, pipeY - 10, 18, pipeH + 20, 6);
+          ctx.fill();
+          ctx.stroke();
+        });
+
+        const pxPerFrame = 1.6 + speed * 1.45;
+        const dropsPerLane = 5;
+        const spacing = (pipeW - 36) / dropsPerLane;
+
+        for (let lane = 0; lane < lanes; lane += 1) {
+          const ly = pipeY + 17 + (lane + 0.5) * ((pipeH - 34) / lanes);
+          for (let d = 0; d < dropsPerLane; d += 1) {
+            const offset = ((t * pxPerFrame + d * spacing + lane * 37) % (pipeW - 36));
+            const dx = pipeX + 18 + offset;
+            ctx.fillStyle = d === 0 && lane === 0 ? '#F7C948' : '#1BA89B';
+            ctx.strokeStyle = '#141413';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.arc(dx, ly, 8.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`● Yellow drop = 1 request (Latency = speed left → right)`, w / 2, 22);
+        ctx.fillText(`Pipe height = ${lanes} parallel ${lanes === 1 ? 'lane' : 'lanes'} (Throughput = total drops / sec)`, w / 2, h - 12);
+        ctx.textAlign = 'left';
+
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
+    },
+    onStep(step) {
+      if (step === 2) (this as unknown as { _preset?: (s: number, l: number) => void })._preset?.(3, 6);
+      else (this as unknown as { _preset?: (s: number, l: number) => void })._preset?.(5, 1);
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
     },
   },
 

@@ -133,27 +133,30 @@ export const slidesPart1: SlideDef[] = [
     },
   },
 
-  // SLIDE 2: NATIVE, CROSS-PLATFORM, OR WEB (PDF Slide 3 + Live "Ship One Feature" Sync Simulator!)
+  // SLIDE 2: NATIVE VS CROSS-PLATFORM (Multi-Feature Compounding Drift Simulator)
   {
     id: 'three-kinds-of-apps',
     actIndex: 1,
     actLabel: '01 / HOW APPS WORK',
-    title: 'Native, cross-platform, or web.',
-    steps: 4,
+    title: 'Native vs. cross-platform.',
+    steps: 3,
     notes: '',
     render() {
       return `
         <div class="slide" style="gap:16px;">
           <div class="slide-head">
             <div>
-              <div class="kicker">THREE KINDS OF APPS</div>
-              <h2 class="title">Native, <span class="hl-yellow">cross-platform</span>, or web.</h2>
+              <div class="kicker">NATIVE VS CROSS-PLATFORM</div>
+              <h2 class="title">Native vs. <span class="hl-yellow">cross-platform</span>.</h2>
             </div>
-            <button id="s2-ship-btn" class="btn btn-yellow">🚀 Ship One Feature</button>
+            <div class="row">
+              <button id="s2-ship-btn" class="btn btn-yellow">🚀 Ship Feature (0/5)</button>
+              <button id="s2-reset-btn" class="btn">↺ Reset</button>
+            </div>
           </div>
 
-          <!-- Compact PDF Trade-Off Strip -->
-          <div class="grid-3" style="gap:14px;">
+          <!-- 2-Column Trade-Off Strip aligned with the 50/50 Canvas below -->
+          <div class="grid-2" style="gap:16px;">
             <div class="card" data-step="1" style="padding:14px 18px;">
               <div class="between"><strong style="font-family:var(--font-display); font-size:1.15rem;">Native</strong><span class="badge rose">build it twice</span></div>
               <div class="small muted mt-sm">Kotlin (Android) + Swift (iPhone). <strong>Fastest</strong>, full phone access.</div>
@@ -162,14 +165,10 @@ export const slidesPart1: SlideDef[] = [
               <div class="between"><strong style="font-family:var(--font-display); font-size:1.15rem;">Cross-platform</strong><span class="badge ink">WE'RE HERE</span></div>
               <div class="small mt-sm" style="color:var(--ink-soft);">React Native, Flutter. <strong>One codebase</strong>, close to native, almost full access.</div>
             </div>
-            <div class="card" data-step="3" style="padding:14px 18px;">
-              <div class="between"><strong style="font-family:var(--font-display); font-size:1.15rem;">Web</strong><span class="badge">no app store</span></div>
-              <div class="small muted mt-sm">Runs in the browser. <strong>Slowest</strong>, limited phone access.</div>
-            </div>
           </div>
 
-          <!-- Live Interactive Visual: Native Desync vs Cross-Platform Lockstep -->
-          <canvas id="s2-canvas" class="sim-canvas" style="height:285px;"></canvas>
+          <!-- Live Interactive Visual: Compounding Native Drift vs Cross-Platform Lockstep -->
+          <canvas id="s2-canvas" class="sim-canvas" style="height:300px;"></canvas>
         </div>
       `;
     },
@@ -184,177 +183,321 @@ export const slidesPart1: SlideDef[] = [
       canvas.height = canvas.clientHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      const FEATURES = [
+        { label: 'Dark Mode', color: '#F7C948', snag: 'Gradle sync...' },
+        { label: 'UPI Pay', color: '#1BA89B', snag: 'XML drift...' },
+        { label: 'Live Map', color: '#8FA8FF', snag: 'SDK 34 bug...' },
+        { label: 'Push Alerts', color: '#F05D9B', snag: 'ProGuard fix...' },
+        { label: 'Group Chat', color: '#FF9F68', snag: 'Fragment crash...' },
+      ];
+
+      type InFlight = { idx: number; tick: number; duration: number };
+      type PipeState = { shipped: number[]; queue: number[]; active: InFlight | null };
+
+      const makePipe = (): PipeState => ({ shipped: [], queue: [], active: null });
+
+      let totalQueued = 0;
+      let cross = makePipe();
+      let ios = makePipe();
+      let android = makePipe();
       let rafId = 0;
-      let shipTick = -1;
-      let themeIdx = 0;
-      const colors = ['#F7C948', '#1BA89B', '#F05D9B', '#8FA8FF'];
-      let iosColor = '#EEF2FF';
-      let andColor = '#EEF2FF';
-      let crossColor = '#EEF2FF';
-      let targetColor = colors[0];
 
-      const triggerShip = () => {
-        targetColor = colors[themeIdx % colors.length];
-        themeIdx += 1;
-        shipTick = 0;
+      // Compounding durations: Cross stays flat, iOS slows slightly, Android compounds hard
+      const CROSS_DUR = [32, 32, 32, 32, 32];
+      const IOS_DUR = [52, 60, 68, 76, 84];
+      const ANDROID_DUR = [80, 128, 260, 360, 460];
+
+      const updateBtn = () => {
+        const btn = document.getElementById('s2-ship-btn');
+        if (!btn) return;
+        btn.textContent = totalQueued >= FEATURES.length ? `✓ All 5 Queued (5/5)` : `🚀 Ship Feature (${totalQueued}/5)`;
       };
-      document.getElementById('s2-ship-btn')?.addEventListener('click', triggerShip);
-      (this as unknown as { _ship?: () => void })._ship = triggerShip;
 
-      const drawPhone = (x: number, y: number, label: string, color: string, status: string, sBg: string) => {
+      const enqueueFeature = () => {
+        if (totalQueued >= FEATURES.length) return;
+        const idx = totalQueued;
+        totalQueued += 1;
+        cross.queue.push(idx);
+        ios.queue.push(idx);
+        android.queue.push(idx);
+        updateBtn();
+      };
+
+      const resetAll = () => {
+        totalQueued = 0;
+        cross = makePipe();
+        ios = makePipe();
+        android = makePipe();
+        updateBtn();
+      };
+
+      document.getElementById('s2-ship-btn')?.addEventListener('click', enqueueFeature);
+      document.getElementById('s2-reset-btn')?.addEventListener('click', resetAll);
+      (this as unknown as { _ship?: () => void })._ship = () => {
+        if (totalQueued === 0) enqueueFeature();
+      };
+
+      const stepPipe = (p: PipeState, durs: number[]) => {
+        if (!p.active && p.queue.length > 0) {
+          const nextIdx = p.queue.shift()!;
+          p.active = { idx: nextIdx, tick: 0, duration: durs[nextIdx] ?? 120 };
+        }
+        if (p.active) {
+          p.active.tick += 1;
+          if (p.active.tick >= p.active.duration) {
+            p.shipped.push(p.active.idx);
+            p.active = null;
+          }
+        }
+      };
+
+      const drawPhone = (
+        x: number,
+        y: number,
+        label: string,
+        shipped: number[],
+        status: string,
+        statusBg: string
+      ) => {
+        const pw = 104;
+        const ph = 132;
         ctx.fillStyle = '#141413';
         ctx.beginPath();
-        ctx.roundRect(x + 3, y + 3, 82, 114, 14);
+        ctx.roundRect(x + 3, y + 3, pw, ph, 14);
         ctx.fill();
+
         ctx.fillStyle = '#FFFFFF';
         ctx.strokeStyle = '#141413';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(x, y, 82, 114, 14);
+        ctx.roundRect(x, y, pw, ph, 14);
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.roundRect(x + 7, y + 18, 68, 68, 8);
-        ctx.fill();
-        ctx.stroke();
-
+        // Phone header
         ctx.fillStyle = '#141413';
         ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(label, x + 41, y + 13);
+        ctx.fillText(label, x + pw / 2, y + 14);
 
-        ctx.fillStyle = sBg;
+        // 5 stacked feature slots inside phone screen
+        const sx = x + 8;
+        const sw = pw - 16;
+        for (let i = 0; i < FEATURES.length; i += 1) {
+          const sy = y + 20 + i * 17;
+          const isShipped = shipped.includes(i);
+          if (isShipped) {
+            ctx.fillStyle = FEATURES[i].color;
+            ctx.strokeStyle = '#141413';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.roundRect(sx, sy, sw, 14, 4);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#141413';
+            ctx.font = '700 8.5px "JetBrains Mono", monospace';
+            ctx.fillText(`v${i + 1} ${FEATURES[i].label}`, x + pw / 2, sy + 10);
+          } else {
+            ctx.fillStyle = '#F4EFE6';
+            ctx.strokeStyle = 'rgba(20,20,19,0.16)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.roundRect(sx, sy, sw, 14, 4);
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // Status pill at bottom
+        ctx.fillStyle = statusBg;
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.roundRect(x + 8, y + 91, 66, 17, 8);
+        ctx.roundRect(x + 8, y + ph - 22, pw - 16, 16, 8);
         ctx.fill();
         ctx.stroke();
+
         ctx.fillStyle = '#141413';
-        ctx.font = '700 8.5px "JetBrains Mono", monospace';
-        ctx.fillText(status, x + 41, y + 102);
+        ctx.font = '700 8px "JetBrains Mono", monospace';
+        ctx.fillText(status, x + pw / 2, y + ph - 11);
+        ctx.textAlign = 'left';
+      };
+
+      const drawBox = (x: number, y: number, bw: number, txt: string, bg: string, backlog: number) => {
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, 36, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(txt, x + bw / 2, y + 22);
+
+        if (backlog > 0) {
+          const tag = `+${backlog} QUEUED`;
+          ctx.fillStyle = '#F05D9B';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(x + bw - 74, y - 11, 70, 17, 9);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.fillText(tag, x + bw - 39, y + 0.5);
+        }
         ctx.textAlign = 'left';
       };
 
       const draw = () => {
+        stepPipe(cross, CROSS_DUR);
+        stepPipe(ios, IOS_DUR);
+        stepPipe(android, ANDROID_DUR);
+
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         const mid = w / 2;
         ctx.clearRect(0, 0, w, h);
-
-        if (shipTick >= 0 && shipTick < 165) {
-          shipTick += 1;
-          if (shipTick === 32) crossColor = targetColor;
-          if (shipTick === 60) iosColor = targetColor;
-          if (shipTick === 138) andColor = targetColor;
-        }
 
         // Divider
         ctx.strokeStyle = 'rgba(20,20,19,0.16)';
         ctx.lineWidth = 2;
         ctx.setLineDash([6, 6]);
         ctx.beginPath();
-        ctx.moveTo(mid, 18);
-        ctx.lineTo(mid, h - 18);
+        ctx.moveTo(mid, 16);
+        ctx.lineTo(mid, h - 16);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        const box = (x: number, y: number, bw: number, txt: string, bg: string) => {
-          ctx.fillStyle = bg;
-          ctx.strokeStyle = '#141413';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.roundRect(x, y, bw, 38, 10);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#141413';
-          ctx.font = '700 11px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(txt, x + bw / 2, y + 23);
-          ctx.textAlign = 'left';
-        };
+        const lw = mid - 48;
+        const py = 152;
+        const pw = 104;
 
-        // LEFT: NATIVE
+        // ===== LEFT: NATIVE =====
         ctx.fillStyle = '#141413';
         ctx.font = '700 13px "Zimula", sans-serif';
-        ctx.fillText('NATIVE · 2 pipelines drift out of sync', 26, 30);
+        ctx.fillText('NATIVE · slowdowns compound every release', 24, 28);
 
-        const lw = mid - 52;
-        box(26, 46, lw / 2 - 8, 'Swift (iOS)', '#FDEBF3');
-        box(26 + lw / 2 + 8, 46, lw / 2 - 8, 'Kotlin (Android)', '#FEF6D8');
+        drawBox(24, 46, lw / 2 - 8, 'Swift (iOS)', '#FDEBF3', ios.queue.length);
+        drawBox(24 + lw / 2 + 8, 46, lw / 2 - 8, 'Kotlin (Android)', '#FEF6D8', android.queue.length);
 
-        const p1x = 26 + (lw / 2 - 8) / 2 - 41;
-        const p2x = 26 + lw / 2 + 8 + (lw / 2 - 8) / 2 - 41;
-        const py = 152;
+        const p1x = 24 + (lw / 2 - 8) / 2 - pw / 2;
+        const p2x = 24 + lw / 2 + 8 + (lw / 2 - 8) / 2 - pw / 2;
 
         ctx.strokeStyle = '#141413';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(p1x + 41, 84);
-        ctx.lineTo(p1x + 41, py);
-        ctx.moveTo(p2x + 41, 84);
-        ctx.lineTo(p2x + 41, py);
+        ctx.moveTo(p1x + pw / 2, 82);
+        ctx.lineTo(p1x + pw / 2, py);
+        ctx.moveTo(p2x + pw / 2, 82);
+        ctx.lineTo(p2x + pw / 2, py);
         ctx.stroke();
 
-        if (shipTick >= 0 && shipTick < 60) {
-          ctx.fillStyle = targetColor;
+        // iOS in-flight dot
+        if (ios.active) {
+          const p = ios.active.tick / ios.active.duration;
+          const yPos = 82 + p * (py - 82);
+          ctx.fillStyle = FEATURES[ios.active.idx].color;
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(p1x + 41, 84 + (shipTick / 60) * (py - 84), 7, 0, Math.PI * 2);
+          ctx.arc(p1x + pw / 2, yPos, 7, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         }
-        if (shipTick >= 0 && shipTick < 138) {
-          ctx.fillStyle = shipTick > 65 && shipTick < 105 ? '#F05D9B' : targetColor;
+
+        // Android in-flight dot + compounding snag label
+        if (android.active) {
+          const p = android.active.tick / android.active.duration;
+          const eased = p > 0.35 && p < 0.72 ? 0.35 + (p - 0.35) * 0.45 : p;
+          const yPos = 82 + Math.min(1, eased) * (py - 82);
+          const isStuck = p > 0.35 && p < 0.72;
+          ctx.fillStyle = isStuck ? '#F05D9B' : FEATURES[android.active.idx].color;
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(p2x + 41, 84 + (shipTick / 138) * (py - 84), 7, 0, Math.PI * 2);
+          ctx.arc(p2x + pw / 2, yPos, 7, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          if (shipTick > 65 && shipTick < 108) {
+
+          if (isStuck) {
             ctx.fillStyle = '#d6286e';
-            ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.fillText('Gradle bug...', p2x + 52, 124);
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.fillText(FEATURES[android.active.idx].snag, p2x + pw / 2 + 12, yPos + 3);
           }
         }
 
-        drawPhone(p1x, py, 'iPhone', iosColor, shipTick >= 0 && shipTick < 60 ? 'BUILD...' : 'LIVE ✓', '#E3F7F4');
-        drawPhone(p2x, py, 'Android', andColor, shipTick >= 0 && shipTick < 138 ? 'LAGGING' : 'LIVE ✓', shipTick >= 0 && shipTick < 138 ? '#FDEBF3' : '#E3F7F4');
+        const iosCount = ios.shipped.length;
+        const andCount = android.shipped.length;
+        const drift = Math.max(0, iosCount - andCount);
 
-        // RIGHT: CROSS-PLATFORM
-        const rx = mid + 26;
+        drawPhone(
+          p1x,
+          py,
+          'iPhone',
+          ios.shipped,
+          ios.active ? `v${iosCount}/5 · BUILD` : iosCount > 0 ? `v${iosCount}/5 · LIVE ✓` : 'READY',
+          ios.active ? '#FEF6D8' : '#E3F7F4'
+        );
+        drawPhone(
+          p2x,
+          py,
+          'Android',
+          android.shipped,
+          drift > 0
+            ? `v${andCount}/5 · -${drift} BEHIND`
+            : android.active
+              ? `v${andCount}/5 · LAGGING`
+              : andCount > 0
+                ? `v${andCount}/5 · LIVE ✓`
+                : 'READY',
+          drift > 0 || android.active ? '#FDEBF3' : '#E3F7F4'
+        );
+
+        // ===== RIGHT: CROSS-PLATFORM =====
+        const rx = mid + 24;
         ctx.fillStyle = '#141413';
         ctx.font = '700 13px "Zimula", sans-serif';
-        ctx.fillText('CROSS-PLATFORM · 1 edit updates both together', rx, 30);
+        ctx.fillText('CROSS-PLATFORM · both phones stay in lockstep', rx, 28);
 
-        box(rx + 46, 46, lw - 92, '1× React Native Codebase', '#E3F7F4');
+        drawBox(rx + 40, 46, lw - 80, '1× React Native Codebase', '#E3F7F4', cross.queue.length);
+
         const hubX = rx + lw / 2;
         const hubY = 114;
-        const rp1 = rx + lw * 0.25 - 41;
-        const rp2 = rx + lw * 0.75 - 41;
+        const rp1 = rx + lw * 0.25 - pw / 2;
+        const rp2 = rx + lw * 0.75 - pw / 2;
 
         ctx.strokeStyle = '#141413';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(hubX, 84);
+        ctx.moveTo(hubX, 82);
         ctx.lineTo(hubX, hubY);
-        ctx.lineTo(rp1 + 41, hubY);
-        ctx.lineTo(rp1 + 41, py);
+        ctx.lineTo(rp1 + pw / 2, hubY);
+        ctx.lineTo(rp1 + pw / 2, py);
         ctx.moveTo(hubX, hubY);
-        ctx.lineTo(rp2 + 41, hubY);
-        ctx.lineTo(rp2 + 41, py);
+        ctx.lineTo(rp2 + pw / 2, hubY);
+        ctx.lineTo(rp2 + pw / 2, py);
         ctx.stroke();
 
-        if (shipTick >= 0 && shipTick < 32) {
-          const p = shipTick / 32;
-          ctx.fillStyle = targetColor;
+        if (cross.active) {
+          const p = cross.active.tick / cross.active.duration;
+          ctx.fillStyle = FEATURES[cross.active.idx].color;
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
           if (p < 0.45) {
             ctx.beginPath();
-            ctx.arc(hubX, 84 + (p / 0.45) * (hubY - 84), 8, 0, Math.PI * 2);
+            ctx.arc(hubX, 82 + (p / 0.45) * (hubY - 82), 8, 0, Math.PI * 2);
             ctx.fill();
             ctx.stroke();
           } else {
             const sub = (p - 0.45) / 0.55;
             const yPos = hubY + sub * (py - hubY);
-            [rp1 + 41, rp2 + 41].forEach((px) => {
+            [rp1 + pw / 2, rp2 + pw / 2].forEach((px) => {
               ctx.beginPath();
               ctx.arc(px, yPos, 7, 0, Math.PI * 2);
               ctx.fill();
@@ -363,8 +506,10 @@ export const slidesPart1: SlideDef[] = [
           }
         }
 
-        drawPhone(rp1, py, 'iPhone', crossColor, shipTick >= 0 && shipTick < 32 ? 'SYNCING' : 'IN SYNC ✓', '#E3F7F4');
-        drawPhone(rp2, py, 'Android', crossColor, shipTick >= 0 && shipTick < 32 ? 'SYNCING' : 'IN SYNC ✓', '#E3F7F4');
+        const cCount = cross.shipped.length;
+        const cStatus = cross.active ? `v${cCount}/5 · SYNCING` : cCount > 0 ? `v${cCount}/5 · IN SYNC ✓` : 'READY';
+        drawPhone(rp1, py, 'iPhone', cross.shipped, cStatus, '#E3F7F4');
+        drawPhone(rp2, py, 'Android', cross.shipped, cStatus, '#E3F7F4');
 
         rafId = requestAnimationFrame(draw);
       };
@@ -372,7 +517,7 @@ export const slidesPart1: SlideDef[] = [
       (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
     },
     onStep(step) {
-      if (step === 4) (this as unknown as { _ship?: () => void })._ship?.();
+      if (step === 3) (this as unknown as { _ship?: () => void })._ship?.();
     },
     onLeave() {
       (this as unknown as { _cleanup?: () => void })._cleanup?.();
@@ -588,7 +733,7 @@ export const slidesPart1: SlideDef[] = [
     },
   },
 
-  // SLIDE 4: WHY REACT NATIVE + EXPO (PDF Slide 6 + Interactive Expo QR Hot-Reload Pulse!)
+  // SLIDE 4: WHY REACT NATIVE + EXPO (PDF Slide 6 + Editorial Graphics + Live Expo Reload Bar)
   {
     id: 'why-rn-expo',
     actIndex: 1,
@@ -597,11 +742,106 @@ export const slidesPart1: SlideDef[] = [
     steps: 4,
     notes: '',
     render() {
+      const graphics = {
+        js: `
+          <svg viewBox="0 0 184 112" width="184" height="112" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M56 56 C78 56, 78 24, 96 24" stroke="#141413" stroke-width="2" stroke-dasharray="4 3"/>
+            <path d="M56 56 L96 56" stroke="#141413" stroke-width="2"/>
+            <path d="M56 56 C78 56, 78 88, 96 88" stroke="#141413" stroke-width="2" stroke-dasharray="4 3"/>
+            <rect x="13" y="35" width="44" height="44" rx="10" fill="#141413"/>
+            <rect x="10" y="32" width="44" height="44" rx="10" fill="#F7C948" stroke="#141413" stroke-width="2"/>
+            <text x="32" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800" fill="#141413">JS</text>
+            <rect x="96" y="12" width="78" height="24" rx="8" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+            <circle cx="107" cy="24" r="4" fill="#1BA89B" stroke="#141413" stroke-width="1.2"/>
+            <text x="116" y="28" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#141413">App · RN</text>
+            <rect x="96" y="44" width="78" height="24" rx="8" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+            <circle cx="107" cy="56" r="4" fill="#8FA8FF" stroke="#141413" stroke-width="1.2"/>
+            <text x="116" y="60" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#141413">Web · React</text>
+            <rect x="96" y="76" width="78" height="24" rx="8" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+            <circle cx="107" cy="88" r="4" fill="#F7C948" stroke="#141413" stroke-width="1.2"/>
+            <text x="116" y="92" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#141413">API · Node</text>
+          </svg>`,
+        qr: `
+          <svg viewBox="0 0 184 112" width="184" height="112" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Viewfinder corners -->
+            <path d="M14 26 V14 H26 M78 14 H90 V26 M14 78 V90 H26 M78 90 H90 V78" stroke="#141413" stroke-width="2.2" stroke-linecap="round"/>
+            <!-- Crisp QR matrix -->
+            <rect x="22" y="22" width="18" height="18" rx="3" stroke="#141413" stroke-width="2.4" fill="#FFFFFF"/>
+            <rect x="27" y="27" width="8" height="8" rx="1" fill="#141413"/>
+            <rect x="64" y="22" width="18" height="18" rx="3" stroke="#141413" stroke-width="2.4" fill="#FFFFFF"/>
+            <rect x="69" y="27" width="8" height="8" rx="1" fill="#141413"/>
+            <rect x="22" y="64" width="18" height="18" rx="3" stroke="#141413" stroke-width="2.4" fill="#FFFFFF"/>
+            <rect x="27" y="69" width="8" height="8" rx="1" fill="#141413"/>
+            <rect x="46" y="24" width="6" height="6" fill="#141413"/>
+            <rect x="46" y="34" width="12" height="6" fill="#141413"/>
+            <rect x="24" y="46" width="10" height="6" fill="#141413"/>
+            <rect x="40" y="46" width="14" height="6" fill="#141413"/>
+            <rect x="60" y="46" width="8" height="12" fill="#141413"/>
+            <rect x="74" y="46" width="8" height="8" fill="#141413"/>
+            <rect x="46" y="60" width="8" height="8" fill="#141413"/>
+            <rect x="58" y="66" width="12" height="6" fill="#141413"/>
+            <rect x="74" y="62" width="8" height="18" fill="#141413"/>
+            <rect x="46" y="74" width="16" height="8" fill="#141413"/>
+            <!-- Animated Teal Scan Beam -->
+            <g class="qr-laser">
+              <rect x="16" y="22" width="72" height="3.5" rx="2" fill="#1BA89B"/>
+              <rect x="16" y="25.5" width="72" height="8" fill="#1BA89B" fill-opacity="0.22"/>
+            </g>
+            <!-- Arrow + Phone -->
+            <path d="M98 52 H116 M112 47 L117 52 L112 57" stroke="#141413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <rect x="128" y="18" width="44" height="66" rx="10" fill="#141413"/>
+            <rect x="125" y="15" width="44" height="66" rx="10" fill="#E3F7F4" stroke="#141413" stroke-width="2"/>
+            <rect x="140" y="20" width="14" height="3" rx="1.5" fill="#141413"/>
+            <circle cx="147" cy="46" r="11" fill="#1BA89B" stroke="#141413" stroke-width="1.8"/>
+            <path d="M142 46 L145.5 49.5 L152.5 42.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <text x="147" y="72" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="7.5" font-weight="700" fill="#141413">EXPO GO</text>
+            <!-- Struck-through heavy IDE tag -->
+            <text x="147" y="99" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8" font-weight="700" fill="#847E75" text-decoration="line-through">4.2GB IDE</text>
+          </svg>`,
+        eco: `
+          <svg viewBox="0 0 184 112" width="184" height="112" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Connector lines -->
+            <line x1="92" y1="56" x2="38" y2="26" stroke="#141413" stroke-width="1.8" stroke-dasharray="3 3"/>
+            <line x1="92" y1="56" x2="146" y2="26" stroke="#141413" stroke-width="1.8" stroke-dasharray="3 3"/>
+            <line x1="92" y1="56" x2="38" y2="86" stroke="#141413" stroke-width="1.8" stroke-dasharray="3 3"/>
+            <line x1="92" y1="56" x2="146" y2="86" stroke="#141413" stroke-width="1.8" stroke-dasharray="3 3"/>
+            <!-- 4 Plug-in modules -->
+            <rect x="10" y="13" width="56" height="26" rx="8" fill="#FEF6D8" stroke="#141413" stroke-width="1.8"/>
+            <text x="38" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#141413">Maps</text>
+            <rect x="118" y="13" width="56" height="26" rx="8" fill="#E3F7F4" stroke="#141413" stroke-width="1.8"/>
+            <text x="146" y="30" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#141413">Camera</text>
+            <rect x="10" y="73" width="56" height="26" rx="8" fill="#FDEBF3" stroke="#141413" stroke-width="1.8"/>
+            <text x="38" y="90" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#141413">UPI Pay</text>
+            <rect x="118" y="73" width="56" height="26" rx="8" fill="#FFFFFF" stroke="#141413" stroke-width="1.8"/>
+            <text x="146" y="90" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9" font-weight="700" fill="#141413">Push</text>
+            <!-- Center App Hub -->
+            <rect x="70" y="40" width="48" height="36" rx="10" fill="#141413"/>
+            <rect x="68" y="38" width="48" height="36" rx="10" fill="#8FA8FF" stroke="#141413" stroke-width="2"/>
+            <text x="92" y="60" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="800" fill="#141413">APP</text>
+          </svg>`,
+        ai: `
+          <svg viewBox="0 0 184 112" width="184" height="112" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Prompt Pill -->
+            <rect x="14" y="12" width="156" height="28" rx="9" fill="#18181B" stroke="#141413" stroke-width="2"/>
+            <text x="26" y="30" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" fill="#F7C948">&gt;</text>
+            <text x="38" y="30" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="#F4F4F5">"build a timer UI"</text>
+            <!-- Connector Arrow -->
+            <path d="M92 42 V56 M87 52 L92 57 L97 52" stroke="#141413" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Generated React Component Card -->
+            <rect x="21" y="63" width="146" height="38" rx="10" fill="#141413"/>
+            <rect x="18" y="60" width="146" height="38" rx="10" fill="#FDEBF3" stroke="#141413" stroke-width="2"/>
+            <text x="32" y="83" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="800" fill="#141413">&lt;Timer /&gt;</text>
+            <!-- Compiles Check Badge -->
+            <rect x="110" y="70" width="44" height="18" rx="9" fill="#1BA89B" stroke="#141413" stroke-width="1.5"/>
+            <text x="132" y="82" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="8.5" font-weight="700" fill="#FFFFFF">✓ JSX</text>
+          </svg>`,
+      };
+
       const reasons = [
-        { n: '01', badge: 'yellow', title: 'One language everywhere', body: 'JavaScript runs your app, your website (React) and your backend (Node).' },
-        { n: '02', badge: 'teal', title: 'Expo skips the setup pain', body: 'Scan a QR code with Expo Go and the app runs on your phone. No Android Studio on day one.' },
-        { n: '03', badge: 'blue', title: 'A huge ecosystem', body: 'Ready-made packages for maps, camera and payments, and an answer online for almost every error.' },
-        { n: '04', badge: 'rose', title: 'AI is very good at React', body: 'Copilot, Cursor and Claude write solid React Native. We use that in round 4.' },
+        { n: '01', badge: 'yellow', title: 'One language everywhere', body: 'JavaScript runs your app, your website (React) and your backend (Node).', art: graphics.js },
+        { n: '02', badge: 'teal', title: 'Expo skips the setup pain', body: 'Scan a QR code with Expo Go and the app runs on your phone. No Android Studio on day one.', art: graphics.qr },
+        { n: '03', badge: 'blue', title: 'A huge ecosystem', body: 'Ready-made packages for maps, camera and payments, and an answer online for almost every error.', art: graphics.eco },
+        { n: '04', badge: 'rose', title: 'AI is very good at React', body: 'Copilot, Cursor and Claude write solid React Native. We use that in round 4.', art: graphics.ai },
       ];
 
       return `
@@ -618,10 +858,13 @@ export const slidesPart1: SlideDef[] = [
             ${reasons
               .map(
                 (r, idx) => `
-              <div class="card" data-step="${idx + 1}" style="padding:18px 22px;">
-                <span class="badge ${r.badge}">${r.n}</span>
-                <h3 style="font-family:var(--font-display); font-size:1.35rem; margin:10px 0 6px;">${r.title}</h3>
-                <p class="small muted" style="margin:0; line-height:1.5;">${r.body}</p>
+              <div class="card reason-card" data-step="${idx + 1}">
+                <div>
+                  <span class="badge ${r.badge}">${r.n}</span>
+                  <h3 style="font-family:var(--font-display); font-size:1.3rem; margin:10px 0 6px;">${r.title}</h3>
+                  <p class="small muted" style="margin:0; line-height:1.45;">${r.body}</p>
+                </div>
+                <div class="reason-graphic">${r.art}</div>
               </div>`
               )
               .join('')}
@@ -869,6 +1112,255 @@ RazorpayCheckout.<span class="fn">open</span>(options);</pre>
     onStep(step) {
       if (step >= 4) (this as unknown as { _tab?: (r: boolean) => void })._tab?.(true);
       else if (step === 3) (this as unknown as { _tab?: (r: boolean) => void })._tab?.(false);
+    },
+  },
+
+  // SLIDE 7: BRIDGE — ONE TAP, ONE HAPPY REQUEST (Leads smoothly into localhost vs 10 Lakh Users)
+  {
+    id: 'one-happy-request',
+    actIndex: 1,
+    actLabel: '01 → 02 · THE BRIDGE',
+    title: 'One tap, 42 milliseconds.',
+    steps: 2,
+    notes: '',
+    render() {
+      return `
+        <div class="slide" style="gap:16px;">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">HOW ONE TAP ACTUALLY WORKS</div>
+              <h2 class="title">One tap, <span class="hl-teal">42 milliseconds</span>.</h2>
+            </div>
+            <div class="row">
+              <span id="s7b-timer" class="badge">0 ms</span>
+              <button id="s7b-run-btn" class="btn btn-yellow">🚕 Tap "Book Cab"</button>
+            </div>
+          </div>
+
+          <canvas id="s7b-canvas" class="sim-canvas" style="height:255px;"></canvas>
+
+          <div class="grid-4" style="gap:12px;">
+            <div id="s7b-h1" class="hop-card">
+              <div class="mono small muted" style="font-weight:700;">01 · 0–11 ms</div>
+              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Phone sends request</div>
+              <div class="small muted">POST /book { pickup }</div>
+            </div>
+            <div id="s7b-h2" class="hop-card">
+              <div class="mono small muted" style="font-weight:700;">02 · 11–26 ms</div>
+              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Server checks DB + APIs</div>
+              <div class="small muted">Drivers DB + Maps/Razorpay</div>
+            </div>
+            <div id="s7b-h3" class="hop-card">
+              <div class="mono small muted" style="font-weight:700;">03 · 26–36 ms</div>
+              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Driver Ramesh matched</div>
+              <div class="small muted">4 mins away · ₹180 fare</div>
+            </div>
+            <div id="s7b-h4" class="hop-card">
+              <div class="mono small muted" style="font-weight:700;">04 · 36–42 ms</div>
+              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Phone screen updates</div>
+              <div class="small muted">✓ "Ramesh is on the way"</div>
+            </div>
+          </div>
+
+          <div class="card card-yellow" data-step="2" style="padding:13px 22px; text-align:center;">
+            <span style="font-family:var(--font-display); font-size:1.2rem; font-weight:700;">
+              That was <u>1 person</u> on one computer. Next: what happens when 10 lakh people tap at once →
+            </span>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const canvas = document.getElementById('s7b-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let rafId = 0;
+      let tick = -1;
+      const TOTAL = 170;
+
+      const setHops = (phase: number) => {
+        for (let i = 1; i <= 4; i += 1) {
+          const el = document.getElementById(`s7b-h${i}`);
+          if (!el) continue;
+          el.classList.remove('active-hop', 'visited-hop');
+          if (phase === i) el.classList.add('active-hop');
+          else if (phase > i) el.classList.add('visited-hop');
+        }
+      };
+
+      const startTrace = () => {
+        tick = 0;
+        setHops(1);
+      };
+
+      document.getElementById('s7b-run-btn')?.addEventListener('click', startTrace);
+      (this as unknown as { _run?: () => void })._run = startTrace;
+
+      const drawNode = (x: number, y: number, w: number, h: number, title: string, sub: string, bg: string) => {
+        ctx.fillStyle = '#141413';
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2 + 3, y - h / 2 + 3, w, h, 14);
+        ctx.fill();
+
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - w / 2, y - h / 2, w, h, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#141413';
+        ctx.font = '700 12.5px "Zimula", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(title, x, y - 3);
+        ctx.fillStyle = '#4E4A44';
+        ctx.font = '600 10px "JetBrains Mono", monospace';
+        ctx.fillText(sub, x, y + 14);
+        ctx.textAlign = 'left';
+      };
+
+      const drawOrb = (x: number, y: number, color: string, label?: string) => {
+        ctx.fillStyle = color;
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y, 8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        if (label) {
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(label, x, y - 14);
+          ctx.textAlign = 'left';
+        }
+      };
+
+      const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+      const draw = () => {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+
+        if (tick >= 0 && tick < TOTAL) {
+          tick += 1;
+        }
+
+        const prog = tick < 0 ? 0 : tick / TOTAL;
+        const ms = tick < 0 ? 0 : Math.min(42, Math.round(prog * 42));
+        const timerEl = document.getElementById('s7b-timer');
+        if (timerEl) {
+          timerEl.textContent = tick >= TOTAL ? '42 ms ✓' : `${ms} ms`;
+          timerEl.className = tick >= TOTAL ? 'badge teal' : 'badge';
+        }
+
+        if (tick >= 0) {
+          if (prog < 0.25) setHops(1);
+          else if (prog < 0.52) setHops(2);
+          else if (prog < 0.76) setHops(3);
+          else if (prog < 1) setHops(4);
+          else setHops(5);
+        }
+
+        const pX = w * 0.13;
+        const sX = w * 0.46;
+        const rX = w * 0.83;
+        const midY = h * 0.5;
+        const topY = h * 0.26;
+        const botY = h * 0.74;
+
+        // Wires
+        ctx.strokeStyle = 'rgba(20,20,19,0.22)';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(pX + 76, midY);
+        ctx.lineTo(sX - 84, midY);
+        ctx.moveTo(sX + 84, midY);
+        ctx.lineTo(rX - 88, topY);
+        ctx.moveTo(sX + 84, midY);
+        ctx.lineTo(rX - 88, botY);
+        ctx.stroke();
+
+        // Node highlights
+        const phoneDone = tick >= TOTAL;
+        const serverActive = prog >= 0.22 && prog <= 0.8;
+        const backendActive = prog >= 0.45 && prog <= 0.62;
+
+        drawNode(
+          pX,
+          midY,
+          152,
+          68,
+          phoneDone ? '✓ Ramesh · 4 min' : '📱 Your Phone',
+          phoneDone ? 'Booking confirmed' : 'React Native UI',
+          phoneDone ? '#E3F7F4' : '#FEF6D8'
+        );
+        drawNode(
+          sX,
+          midY,
+          168,
+          68,
+          '🖥️ Your Server',
+          'localhost / rented box',
+          serverActive ? '#EEF2FF' : '#FFFFFF'
+        );
+        drawNode(
+          rX,
+          topY,
+          176,
+          60,
+          '🗄️ Database',
+          'Drivers & Trips',
+          backendActive ? '#FEF6D8' : '#FFFFFF'
+        );
+        drawNode(
+          rX,
+          botY,
+          176,
+          60,
+          '🔌 Borrowed APIs',
+          'Maps + Razorpay',
+          backendActive ? '#FDEBF3' : '#FFFFFF'
+        );
+
+        // Moving packets
+        if (tick >= 0 && tick < TOTAL) {
+          if (prog < 0.25) {
+            const t = prog / 0.25;
+            drawOrb(lerp(pX + 76, sX - 84, t), midY, '#F7C948', 'POST /book');
+          } else if (prog < 0.52) {
+            const t = (prog - 0.25) / 0.27;
+            drawOrb(lerp(sX + 84, rX - 88, t), lerp(midY, topY, t), '#8FA8FF', 'find driver');
+            drawOrb(lerp(sX + 84, rX - 88, t), lerp(midY, botY, t), '#F05D9B', 'ETA + ₹180');
+          } else if (prog < 0.76) {
+            const t = (prog - 0.52) / 0.24;
+            drawOrb(lerp(rX - 88, sX + 84, t), lerp(topY, midY, t), '#1BA89B', 'Ramesh ✓');
+            drawOrb(lerp(rX - 88, sX + 84, t), lerp(botY, midY, t), '#1BA89B', '4 min ✓');
+          } else {
+            const t = (prog - 0.76) / 0.24;
+            drawOrb(lerp(sX - 84, pX + 76, t), midY, '#1BA89B', '200 OK · 42ms');
+          }
+        }
+
+        rafId = requestAnimationFrame(draw);
+      };
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
+    },
+    onStep(step) {
+      if (step === 1) (this as unknown as { _run?: () => void })._run?.();
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
     },
   },
 ];
