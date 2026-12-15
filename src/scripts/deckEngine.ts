@@ -52,6 +52,12 @@ export function initDeck() {
     currentStep = revealAll ? slide.steps : 0;
 
     stage.innerHTML = slide.render();
+    const kicker = stage.querySelector<HTMLElement>('.kicker');
+    if (kicker) {
+      stage.prepend(kicker);
+    }
+    stage.classList.toggle('has-kicker', Boolean(kicker));
+
     slideNum.textContent = `${pad2(currentSlideIdx + 1)} / ${pad2(SLIDES.length)}`;
     progressFill.style.width = `${((currentSlideIdx + 1) / SLIDES.length) * 100}%`;
 

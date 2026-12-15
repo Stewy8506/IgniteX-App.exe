@@ -1772,7 +1772,7 @@ const styles = StyleSheet.create({
                   <span class="mono small muted">AI guesses everything → broken spaghetti</span>
                 </div>
                 <div class="mono" style="margin-top:8px; font-size:0.9rem; font-weight:700; color:var(--ink);">
-                  "build me instagram with dark mode and make it clean"
+                  "build me 3d timer app with dark mode and make it clean"
                 </div>
               </div>
 
@@ -1865,68 +1865,66 @@ const styles = StyleSheet.create({
     title: 'Reading & Fixing What AI Writes',
     steps: 3,
     notes:
-      'Ask the room to spot both subtle bugs in this AI-generated TimerScreen before pressing Space: (1) stale closure on seconds + 1, (2) missing clearInterval cleanup.',
+      'Classic React Native bug AI makes constantly because it is trained on React web code: rendering raw text inside <View> without <Text>. Show the red box error and Broken code first, then reveal the Fixed block and takeaways.',
     render() {
       return `
         <div class="slide">
           <div class="slide-head">
             <div>
               <div class="kicker">03 · ALWAYS READ THE DIFF</div>
-              <h2 class="title">Spot the <span class="hl-rose">AI Bugs</span> in Our Timer</h2>
-              <p class="subtitle">Compiles cleanly with zero TypeScript errors — and breaks in production. Can you spot both?</p>
-            </div>
-            <div class="row">
-              <button id="s17-buggy" class="btn btn-rose">🐛 AI First Draft</button>
-              <button id="s17-fixed" class="btn">✅ Reviewed &amp; Fixed</button>
+              <h2 class="title">Spot the <span class="hl-rose">AI Bug</span> in Our Timer</h2>
+              <p class="subtitle">The #1 React Native crash AI writes on the first try — because it thinks it's writing web HTML.</p>
             </div>
           </div>
 
-          <div class="grid-2">
-            <pre id="s17-code" class="code-box" style="font-size:0.84rem; line-height:1.65;"></pre>
+          <div class="grid-2-wide">
+            <div class="col" style="gap:14px;">
+              <div style="background:#D90429; color:#FFFFFF; border:2.5px solid var(--ink); border-radius:14px; box-shadow:4px 4px 0 var(--ink); padding:16px 20px; font-family:var(--font-sans); font-size:1.05rem; font-weight:700; line-height:1.35;">
+                Error: Text strings must be rendered within a &lt;Text&gt; component.
+              </div>
 
-            <div class="col">
+              <div class="col" style="gap:6px;">
+                <div class="between">
+                  <span class="badge rose">✕ BROKEN</span>
+                  <span class="mono small muted">AI's first draft</span>
+                </div>
+                <pre class="code-box" style="font-size:0.95rem; line-height:1.65;"><span class="code-line">&lt;<span class="fn">View</span>&gt;</span><span class="code-line bug">  Time: {mm}:{ss}  <span class="cm">// 💥 Crashes React Native!</span></span><span class="code-line">&lt;/<span class="fn">View</span>&gt;</span></pre>
+              </div>
+
+              <div class="col" style="gap:6px;" data-step="2">
+                <div class="between">
+                  <span class="badge teal">✓ FIXED</span>
+                  <span class="mono small muted">Wrap every string in &lt;Text&gt;</span>
+                </div>
+                <pre class="code-box" style="font-size:0.95rem; line-height:1.65;"><span class="code-line">&lt;<span class="fn">View</span>&gt;</span><span class="code-line fix">  &lt;<span class="fn">Text</span>&gt;Time: {mm}:{ss}&lt;/<span class="fn">Text</span>&gt;</span><span class="code-line">&lt;/<span class="fn">View</span>&gt;</span></pre>
+              </div>
+            </div>
+
+            <div class="col" style="justify-content:space-between; gap:14px;">
               <div class="card card-rose" data-step="1">
-                <span class="badge rose">BUG #1 · STALE CLOSURE</span>
+                <span class="badge rose">01 · WHY AI MAKES THIS MISTAKE</span>
                 <p class="small mt-sm" style="margin-bottom:0;">
-                  <code>setSeconds(seconds + 1)</code> traps <code>seconds = 0</code> forever — timer freezes at <code>0 → 1 → 1 → 1...</code>
+                  AI trained on millions of React <strong>web</strong> repos where <code>&lt;div&gt;Time: 01:24&lt;/div&gt;</code> works fine. In React Native, <code>&lt;View&gt;</code> cannot hold raw text — ever.
                 </p>
               </div>
+
               <div class="card card-yellow" data-step="2">
-                <span class="badge yellow">BUG #2 · MEMORY LEAK</span>
+                <span class="badge yellow">02 · READ THE RED BOX FIRST</span>
                 <p class="small mt-sm" style="margin-bottom:0;">
-                  No <code>clearInterval(id)</code>! Pausing doesn't stop the tick, and tapping Start 3 times makes it run at <strong>3× speed</strong>.
+                  The error literally hands you the exact fix in one sentence. Read line 1 before panic-pasting it back into the chat.
                 </p>
               </div>
+
               <div class="card card-teal" data-step="3">
-                <span class="badge teal">THE TAKEAWAY</span>
+                <span class="badge teal">03 · THE REAL SUPERPOWER</span>
                 <p class="small mt-sm" style="margin-bottom:0;">
-                  AI writes code 10× faster — so <strong>reading code &amp; understanding state</strong> is now your real superpower.
+                  AI writes code 10× faster — so <strong>reading diffs &amp; knowing platform rules</strong> is what turns a broken draft into a shipped app.
                 </p>
               </div>
             </div>
           </div>
         </div>
       `;
-    },
-    onEnter() {
-      const buggy = `<span class="code-line"><span class="kw">const</span> [seconds, setSeconds] = <span class="fn">useState</span>(<span class="num">0</span>);</span><span class="code-line"><span class="kw">const</span> [running, setRunning] = <span class="fn">useState</span>(<span class="kw">false</span>);</span><span class="code-line"></span><span class="code-line"><span class="fn">useEffect</span>(() =&gt; {</span><span class="code-line">  <span class="kw">if</span> (running) {</span><span class="code-line bug">    <span class="fn">setInterval</span>(() =&gt; {</span><span class="code-line bug">      <span class="fn">setSeconds</span>(seconds + <span class="num">1</span>); <span class="cm">// 💥 Stale closure!</span></span><span class="code-line bug">    }, <span class="num">1000</span>); <span class="cm">// 💥 Never cleared!</span></span><span class="code-line">  }</span><span class="code-line">}, [running]);</span>`;
-      const fixed = `<span class="code-line"><span class="kw">const</span> [seconds, setSeconds] = <span class="fn">useState</span>(<span class="num">0</span>);</span><span class="code-line"><span class="kw">const</span> [running, setRunning] = <span class="fn">useState</span>(<span class="kw">false</span>);</span><span class="code-line"></span><span class="code-line"><span class="fn">useEffect</span>(() =&gt; {</span><span class="code-line">  <span class="kw">if</span> (!running) <span class="kw">return</span>;</span><span class="code-line fix">  <span class="kw">const</span> id = <span class="fn">setInterval</span>(() =&gt; {</span><span class="code-line fix">    <span class="fn">setSeconds</span>((prev) =&gt; prev + <span class="num">1</span>); <span class="cm">// ✓ Fresh state</span></span><span class="code-line fix">  }, <span class="num">1000</span>);</span><span class="code-line fix">  <span class="kw">return</span> () =&gt; <span class="fn">clearInterval</span>(id); <span class="cm">// ✓ Zero leaks</span></span><span class="code-line">}, [running]);</span>`;
-
-      const setMode = (isFixed: boolean) => {
-        const el = document.getElementById('s17-code');
-        const b1 = document.getElementById('s17-buggy');
-        const b2 = document.getElementById('s17-fixed');
-        if (el) el.innerHTML = isFixed ? fixed : buggy;
-        if (b1) b1.className = !isFixed ? 'btn btn-rose' : 'btn';
-        if (b2) b2.className = isFixed ? 'btn btn-teal' : 'btn';
-      };
-      document.getElementById('s17-buggy')?.addEventListener('click', () => setMode(false));
-      document.getElementById('s17-fixed')?.addEventListener('click', () => setMode(true));
-      (this as unknown as { _mode?: (f: boolean) => void })._mode = setMode;
-      setMode(false);
-    },
-    onStep(step) {
-      (this as unknown as { _mode?: (f: boolean) => void })._mode?.(step >= 3);
     },
   },
 
@@ -1935,44 +1933,44 @@ const styles = StyleSheet.create({
     id: 'debugging-loop',
     actIndex: 4,
     actLabel: '04 / BUILD WITH AI',
-    title: 'Debugging Like an Engineer',
+    title: 'When It Breaks — 4 Simple Steps',
     steps: 4,
     notes:
-      'Close with the 4-step debugging loop: Reproduce → Read the actual stack trace → Isolate minimal context → Verify the git diff.',
+      'Keep debugging super approachable for first-years: (1) Make it happen again, (2) Read the first red line, (3) Give AI 3 simple clues, (4) Test it and skim what changed.',
     render() {
       return `
         <div class="slide">
           <div class="slide-head">
             <div>
-              <div class="kicker">04 · THE DEBUGGING LOOP</div>
-              <h2 class="title">Stop Pasting <span class="hl-rose">"it broke, fix pls"</span></h2>
-              <p class="subtitle">Four surgical steps that solve 95% of bugs in 3 minutes instead of 3 hours.</p>
+              <div class="kicker">04 · WHEN SOMETHING BREAKS</div>
+              <h2 class="title">Stop Typing <span class="hl-rose">"it broke, fix pls"</span></h2>
+              <p class="subtitle">4 simple steps that fix almost any bug in 2 minutes instead of 2 hours.</p>
             </div>
           </div>
 
           <div class="grid-2">
             <div class="card" data-step="1">
-              <div class="between"><span class="badge blue">01 · REPRODUCE</span><span class="mono small muted">Deterministic</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Make it fail on command</h3>
-              <p class="small muted" style="margin:0;">If you can't trigger the bug reliably, neither you nor AI can prove it's actually fixed.</p>
+              <div class="between"><span class="badge blue">01 · REPEAT IT</span><span class="mono small muted">Step 1</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Make it happen again</h3>
+              <p class="small muted" style="margin:0;">Tap the exact same button again. If you can't trigger the bug on purpose, you won't know when it's actually fixed.</p>
             </div>
 
             <div class="card" data-step="2">
-              <div class="between"><span class="badge yellow">02 · READ THE STACK TRACE</span><span class="mono small muted">Line #</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Top line + your file line</h3>
-              <p class="small muted" style="margin:0;"><code>Cannot read 'map' of undefined at Feed.tsx:42</code> already hands you 80% of the answer.</p>
+              <div class="between"><span class="badge yellow">02 · READ LINE 1</span><span class="mono small muted">Step 2</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Read the first red line</h3>
+              <p class="small muted" style="margin:0;">Ignore the 40 scary lines below it. Just read the <strong>top message</strong> and the file name + line number (like <code>TimerScreen.tsx:24</code>).</p>
             </div>
 
             <div class="card" data-step="3">
-              <div class="between"><span class="badge rose">03 · ISOLATE CONTEXT</span><span class="mono small muted">30 lines</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Hand AI the exact crime scene</h3>
-              <p class="small muted" style="margin:0;">Give it: expected behavior + exact error + the 30 lines around line 42 — not your entire repo.</p>
+              <div class="between"><span class="badge rose">03 · GIVE 3 CLUES</span><span class="mono small muted">Step 3</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Tell AI what actually happened</h3>
+              <p class="small muted" style="margin:0;">Share: what you <strong>clicked</strong>, what you <strong>expected</strong>, and that <strong>1 red error line</strong> — not just "it's not working".</p>
             </div>
 
             <div class="card card-teal" data-step="4">
-              <div class="between"><span class="badge teal">04 · VERIFY THE DIFF</span><span class="mono small">git diff</span></div>
-              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Root cause, not a band-aid</h3>
-              <p class="small muted" style="margin:0;">Watch out for AI swallowing errors with empty <code>try/catch {}</code> or <code>@ts-ignore</code>.</p>
+              <div class="between"><span class="badge teal">04 · TEST &amp; SKIM</span><span class="mono small">Step 4</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Check what AI actually changed</h3>
+              <p class="small muted" style="margin:0;">Tap the button again to be sure it works — and skim the edit so AI didn't just delete your feature to hide the error.</p>
             </div>
           </div>
         </div>

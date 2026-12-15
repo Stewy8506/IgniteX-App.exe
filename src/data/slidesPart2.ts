@@ -1,7 +1,7 @@
 import type { SlideDef } from './types';
 
 export const slidesPart2: SlideDef[] = [
-  // SLIDE 7: WHAT IS SYSTEM DESIGN?
+  // SLIDE 7: WHAT IS SYSTEM DESIGN? (Visceral Live Server Overload & Crash Simulator)
   {
     id: 'what-is-system-design',
     actIndex: 2,
@@ -9,169 +9,655 @@ export const slidesPart2: SlideDef[] = [
     title: 'What is System Design?',
     steps: 2,
     notes:
-      'Drag the traffic slider from 1 user on localhost to 10 lakh users. Show how a single server melts, then switch to Scaled Cluster to absorb 10L users cleanly.',
+      'Step 1 slams 10 Lakh users into a single server so the room physically sees it shake, overheat, drop 503s, and flatline. Step 2 flips on the Scaled System so the exact same flood flows smoothly.',
     render() {
       return `
-        <div class="slide">
+        <div class="slide" style="gap:14px;">
           <div class="slide-head">
             <div>
               <div class="kicker">01 · SCALE MATTERS</div>
               <h2 class="title"><code style="font-family:var(--font-mono); font-size:0.86em;">localhost</code> vs. <span class="hl-yellow">10 Lakh Users</span></h2>
-              <p class="subtitle">Code makes it work for one person. System Design keeps it alive when an entire city opens your app at once.</p>
+              <p class="subtitle">Crank traffic up to watch one server choke, overheat, and crash — then flip on System Design to absorb the exact same flood.</p>
             </div>
             <div class="row">
-              <button id="s7-single" class="btn btn-rose">Single Server</button>
-              <button id="s7-scaled" class="btn">Scaled Cluster</button>
+              <button id="s7-single" class="btn btn-rose">🖥️ Single Server</button>
+              <button id="s7-scaled" class="btn">⚡ Scaled System</button>
             </div>
           </div>
 
-          <div class="card" style="padding:16px 22px;">
-            <div class="between">
-              <span class="mono small muted">CONCURRENT TRAFFIC SLIDER</span>
-              <strong id="s7-readout" class="mono" style="font-size:1.1rem;">1 User (localhost:3000)</strong>
+          <div class="card" style="padding:11px 18px;">
+            <div class="between" style="margin-bottom:6px;">
+              <span class="mono small muted">LIVE TRAFFIC LOAD</span>
+              <strong id="s7-readout" class="mono" style="font-size:0.98rem;">1 User (localhost:3000)</strong>
             </div>
-            <input id="s7-slider" type="range" min="0" max="3" step="1" value="0" style="margin:10px 0 6px;" />
-            <div class="between mono small muted">
-              <span>1 user</span>
-              <span>1,000 users</span>
-              <span>1,00,000 users</span>
-              <span>10,00,000 (10L)</span>
+            <div class="row" style="gap:8px; justify-content:space-between;">
+              <button class="btn btn-yellow s7-tier" data-tier="0" style="flex:1; padding:6px 10px;">👤 1 User</button>
+              <button class="btn s7-tier" data-tier="1" style="flex:1; padding:6px 10px;">👥 1,000 Users</button>
+              <button class="btn s7-tier" data-tier="2" style="flex:1; padding:6px 10px;">🔥 1 Lakh (1L)</button>
+              <button class="btn s7-tier" data-tier="3" style="flex:1; padding:6px 10px;">🌊 10 Lakh (10L)</button>
             </div>
           </div>
 
-          <div class="grid-2-wide">
-            <div class="card col" style="justify-content:space-between; min-height:220px;">
-              <div class="between">
-                <span id="s7-arch" class="badge blue">1× Server + 1× DB</span>
-                <span id="s7-pill" class="badge teal">HEALTHY</span>
-              </div>
-              <div id="s7-nodes" class="row" style="justify-content:center; gap:14px; padding:18px 0;"></div>
-              <div id="s7-note" class="small muted">Everything fits in RAM on your laptop. Latency is 4ms. Life is peaceful.</div>
-            </div>
+          <canvas id="s7-canvas" class="sim-canvas" style="height:282px;"></canvas>
 
-            <div class="col">
-              <div class="stat-card">
-                <div class="stat-k">CPU Load</div>
-                <div id="s7-cpu" class="stat-v">2%</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-k">P99 Latency</div>
-                <div id="s7-lat" class="stat-v">4 ms</div>
-              </div>
-              <div class="stat-card">
-                <div class="stat-k">503 Error Rate</div>
-                <div id="s7-err" class="stat-v">0.0%</div>
-              </div>
+          <div class="stat-row">
+            <div class="stat-card">
+              <div class="stat-k">Server Status</div>
+              <div id="s7-cpu" class="stat-v" style="color:#138a7f;">😌 Calm · 2%</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">User Wait Time</div>
+              <div id="s7-lat" class="stat-v">4 ms ⚡</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-k">Failed / Dropped</div>
+              <div id="s7-err" class="stat-v" style="color:#138a7f;">0% ✓</div>
             </div>
           </div>
         </div>
       `;
     },
     onEnter() {
+      const canvas = document.getElementById('s7-canvas') as HTMLCanvasElement | null;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = canvas.clientWidth * dpr;
+      canvas.height = canvas.clientHeight * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      let tier = 0; // 0: 1 user, 1: 1k, 2: 1L, 3: 10L
       let scaled = false;
-      const tiers = [
-        { label: '1 User (localhost:3000)', cpu: '2%', lat: '4 ms', err: '0.0%', ok: true, note: 'Everything fits in RAM on your laptop. Latency is 4ms. Life is peaceful.' },
-        { label: '1,000 Concurrent Users', cpu: '48%', lat: '65 ms', err: '0.1%', ok: true, note: 'One decent VPS handles this — until a slow DB query blocks the event loop.' },
-        { label: '1,00,000 Users (1 Lakh)', cpu: '100% 🔥', lat: '4,800 ms', err: '62.4%', ok: false, note: 'Single server saturated! DB connection pool exhausted, sockets timing out.' },
-        { label: '10,00,000 Users (10 Lakh)', cpu: 'CRASHED 💀', lat: 'TIMEOUT', err: '99.2%', ok: false, note: 'OOM-killed. Without Load Balancers, Caches, and Queues, your app is down.' },
+      let tick = 0;
+      let spawnAcc = 0;
+      let rafId = 0;
+
+      type ReqPacket = {
+        x: number;
+        y: number;
+        vx: number;
+        vy: number;
+        state: 'incoming' | 'processing' | 'ok' | 'dropped' | 'cached';
+        lane: number; // 0..3 for scaled servers
+        life: number;
+        label?: string;
+      };
+
+      type Smoke = {
+        x: number;
+        y: number;
+        vy: number;
+        vx: number;
+        r: number;
+        alpha: number;
+        isSpark?: boolean;
+      };
+
+      let packets: ReqPacket[] = [];
+      let smokes: Smoke[] = [];
+      let heat = 0; // 0..1 smooth thermal buildup for visceral feeling
+      let crashed = false;
+      let crashTimer = 0;
+
+      const tierMeta = [
+        { label: '1 User (localhost:3000)', spawnRate: 0.025, sCpu: '😌 Calm · 2%', sLat: '4 ms ⚡', sErr: '0% ✓', cCpu: '😌 Calm · 4%', cLat: '6 ms ⚡', cErr: '0% ✓' },
+        { label: '1,000 Concurrent Users', spawnRate: 0.14, sCpu: '😅 Busy · 52%', sLat: '65 ms', sErr: '0.1%', cCpu: '😌 Smooth · 14%', cLat: '11 ms ⚡', cErr: '0% ✓' },
+        { label: '1,00,000 Users (1 Lakh)', spawnRate: 0.65, sCpu: '🔥 OVERLOADING · 100%', sLat: '4.8 sec ⏳', sErr: '64% Dropped', cCpu: '😌 Balanced · 38%', cLat: '24 ms ⚡', cErr: '0% ✓' },
+        { label: '10,00,000 Users (10 Lakh)', spawnRate: 1.55, sCpu: '💀 CRASHED (OOM)', sLat: '∞ TIMEOUT', sErr: '99.2% DOWN', cCpu: '✅ Scaled · 62%', cLat: '42 ms ⚡', cErr: '0.01% ✓' },
       ];
 
-      const update = () => {
-        const slider = document.getElementById('s7-slider') as HTMLInputElement | null;
-        if (!slider) return;
-        const idx = Number(slider.value);
-        const t = tiers[idx];
-        const setTxt = (id: string, val: string) => {
+      const syncUI = () => {
+        const m = tierMeta[tier];
+        const set = (id: string, val: string, col?: string) => {
           const el = document.getElementById(id);
-          if (el) el.textContent = val;
+          if (!el) return;
+          el.textContent = val;
+          if (col) el.style.color = col;
         };
-        setTxt('s7-readout', t.label);
-        const pill = document.getElementById('s7-pill');
-        const nodes = document.getElementById('s7-nodes');
+        set('s7-readout', m.label);
+        if (!scaled) {
+          const bad = tier >= 2;
+          set('s7-cpu', m.sCpu, bad ? '#d6286e' : tier === 1 ? '#b45309' : '#138a7f');
+          set('s7-lat', m.sLat, bad ? '#d6286e' : '#141413');
+          set('s7-err', m.sErr, bad ? '#d6286e' : '#138a7f');
+        } else {
+          set('s7-cpu', m.cCpu, '#138a7f');
+          set('s7-lat', m.cLat, '#141413');
+          set('s7-err', m.cErr, '#138a7f');
+        }
+
+        document.querySelectorAll<HTMLElement>('.s7-tier').forEach((b) => {
+          const active = Number(b.dataset.tier) === tier;
+          b.className = active
+            ? tier >= 2 && !scaled
+              ? 'btn btn-rose s7-tier'
+              : 'btn btn-yellow s7-tier'
+            : 'btn s7-tier';
+        });
+        const bSingle = document.getElementById('s7-single');
+        const bScaled = document.getElementById('s7-scaled');
+        if (bSingle) bSingle.className = !scaled ? 'btn btn-rose' : 'btn';
+        if (bScaled) bScaled.className = scaled ? 'btn btn-teal' : 'btn';
+      };
+
+      const setTier = (t: number) => {
+        tier = t;
+        if (t < 3) {
+          crashed = false;
+          crashTimer = 0;
+        }
+        syncUI();
+      };
+
+      const setScaled = (s: boolean) => {
+        scaled = s;
+        packets = [];
+        smokes = [];
+        crashed = false;
+        crashTimer = 0;
+        heat = s ? 0.2 : tier * 0.33;
+        syncUI();
+      };
+
+      document.querySelectorAll<HTMLElement>('.s7-tier').forEach((b) => {
+        b.addEventListener('click', () => setTier(Number(b.dataset.tier)));
+      });
+      document.getElementById('s7-single')?.addEventListener('click', () => setScaled(false));
+      document.getElementById('s7-scaled')?.addEventListener('click', () => setScaled(true));
+
+      (this as unknown as { _step?: (s: number) => void })._step = (s: number) => {
+        if (s === 1) {
+          scaled = false;
+          tier = 3;
+          crashed = false;
+          crashTimer = 0;
+          heat = 0.65;
+          syncUI();
+        } else if (s === 2) {
+          tier = 3;
+          setScaled(true);
+        }
+      };
+
+      syncUI();
+
+      const drawCard = (
+        x: number,
+        y: number,
+        bw: number,
+        bh: number,
+        bg: string,
+        border = '#141413',
+        shadow = true
+      ) => {
+        if (shadow) {
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.roundRect(x + 4, y + 4, bw, bh, 14);
+          ctx.fill();
+        }
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(x, y, bw, bh, 14);
+        ctx.fill();
+        ctx.stroke();
+      };
+
+      const getPhones = (h: number, t: number): { x: number; y: number; bw: number; bh: number }[] => {
+        const midY = h * 0.52;
+        if (t === 0) {
+          return [{ x: 20, y: midY - 52, bw: 98, bh: 104 }];
+        }
+        if (t === 1) {
+          return [0.22, 0.52, 0.82].map((f) => ({ x: 24, y: h * f - 28, bw: 86, bh: 56 }));
+        }
+        if (t === 2) {
+          return [
+            { x: 16, y: h * 0.2 - 24, bw: 54, bh: 48 },
+            { x: 76, y: h * 0.34 - 24, bw: 54, bh: 48 },
+            { x: 16, y: h * 0.52 - 24, bw: 54, bh: 48 },
+            { x: 76, y: h * 0.7 - 24, bw: 54, bh: 48 },
+            { x: 16, y: h * 0.84 - 24, bw: 54, bh: 48 },
+          ];
+        }
+        // Tier 3 (10 Lakh): 2×4 dense wall of phones across the entire left edge!
+        const rows = [0.16, 0.39, 0.62, 0.85];
+        const list: { x: number; y: number; bw: number; bh: number }[] = [];
+        rows.forEach((f, rIdx) => {
+          list.push({ x: 14, y: h * f - 23, bw: 50, bh: 46 });
+          list.push({ x: 72, y: h * f - 23 + (rIdx % 2 === 0 ? 5 : -5), bw: 50, bh: 46 });
+        });
+        return list;
+      };
+
+      const draw = () => {
+        tick += 1;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        const midY = h * 0.52;
+        const phones = getPhones(h, tier);
+
+        // Smooth heat / crash physics in Single Server mode
+        const targetHeat = scaled ? 0.12 + tier * 0.14 : tier === 0 ? 0.04 : tier === 1 ? 0.5 : tier === 2 ? 0.96 : 1.0;
+        heat += (targetHeat - heat) * 0.05;
+        if (!scaled && tier === 3) {
+          crashTimer += 1;
+          if (crashTimer > 55) crashed = true;
+        } else {
+          crashed = false;
+          crashTimer = 0;
+        }
+
+        // Spawn incoming user request packets directly from the active phones!
+        const rate = tierMeta[tier].spawnRate;
+        spawnAcc += rate;
+        while (spawnAcc >= 1 && packets.length < 160) {
+          spawnAcc -= 1;
+          const src = phones[Math.floor(Math.random() * phones.length)];
+          packets.push({
+            x: src.x + src.bw + 4,
+            y: src.y + src.bh / 2 + (Math.random() - 0.5) * 10,
+            vx: 4.0 + Math.random() * 1.4,
+            vy: 0,
+            state: 'incoming',
+            lane: Math.floor(Math.random() * 4),
+            life: 140,
+          });
+        }
+
+        // Emit smoke & red sparks when single server is overheating / crashed!
+        if (!scaled && (tier >= 2 || heat > 0.78)) {
+          const sx = w * 0.52;
+          const sy = midY - 46;
+          if (Math.random() < (crashed ? 0.55 : 0.35)) {
+            smokes.push({
+              x: sx + (Math.random() - 0.5) * 86,
+              y: sy + (Math.random() - 0.5) * 14,
+              vx: (Math.random() - 0.5) * 0.9,
+              vy: -1.1 - Math.random() * 1.2,
+              r: 6 + Math.random() * 10,
+              alpha: 0.72,
+              isSpark: !crashed && Math.random() < 0.45,
+            });
+          }
+        }
+
+        // Advance smoke particles
+        for (let i = smokes.length - 1; i >= 0; i -= 1) {
+          const sm = smokes[i];
+          sm.x += sm.vx;
+          sm.y += sm.vy;
+          sm.r += 0.14;
+          sm.alpha -= 0.016;
+          if (sm.alpha <= 0.02) smokes.splice(i, 1);
+        }
+
+        ctx.clearRect(0, 0, w, h);
+
+        // Subtle graph grid
+        ctx.strokeStyle = 'rgba(20, 20, 19, 0.045)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx < w; gx += 28) {
+          ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke();
+        }
+        for (let gy = 0; gy < h; gy += 28) {
+          ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke();
+        }
+
+        // Left: 1 Phone (1 User) -> Multiple Phones firing from all over (1k / 1L / 10L)
+        const phoneBg = !scaled && tier >= 2 ? '#FDEBF3' : '#EEF2FF';
+        phones.forEach((ph, idx) => {
+          drawCard(ph.x, ph.y, ph.bw, ph.bh, phoneBg, '#141413', tier <= 1);
+          ctx.fillStyle = '#141413';
+          ctx.textAlign = 'center';
+          if (tier === 0) {
+            ctx.font = '26px sans-serif';
+            ctx.fillText('📱', ph.x + ph.bw / 2, ph.y + 42);
+            ctx.font = '700 12px "Zimula", sans-serif';
+            ctx.fillText('1 User', ph.x + ph.bw / 2, ph.y + 68);
+            ctx.fillStyle = '#4E4A44';
+            ctx.font = '700 8.5px "JetBrains Mono", monospace';
+            ctx.fillText('REQUESTS', ph.x + ph.bw / 2, ph.y + 86);
+          } else if (tier === 1) {
+            ctx.font = '18px sans-serif';
+            ctx.fillText('📱', ph.x + ph.bw / 2, ph.y + 27);
+            ctx.fillStyle = '#4E4A44';
+            ctx.font = '700 8px "JetBrains Mono", monospace';
+            ctx.fillText(`Group ${idx + 1}`, ph.x + ph.bw / 2, ph.y + 44);
+          } else {
+            ctx.font = '20px sans-serif';
+            ctx.fillText('📱', ph.x + ph.bw / 2, ph.y + 30);
+          }
+        });
+
+        if (tier >= 2) {
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.roundRect(14, h - 24, 108, 19, 6);
+          ctx.fill();
+          ctx.fillStyle = '#F7C948';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(tier === 2 ? '1 LAKH PHONES' : '10 LAKH PHONES', 68, h - 11.5);
+        }
 
         if (!scaled) {
-          setTxt('s7-arch', '1× Server + 1× DB');
-          setTxt('s7-cpu', t.cpu);
-          setTxt('s7-lat', t.lat);
-          setTxt('s7-err', t.err);
-          setTxt('s7-note', t.note);
-          if (pill) {
-            pill.textContent = t.ok ? 'HEALTHY' : 'OVERLOADED';
-            pill.className = `badge ${t.ok ? 'teal' : 'rose'}`;
+          // ======================================================
+          // MODE A: SINGLE SERVER (Chokes, Shakes, Overheats, CRASHES!)
+          // ======================================================
+          const srvW = 196;
+          const srvH = 126;
+          const baseSrvX = w * 0.52 - srvW / 2;
+          const baseSrvY = midY - srvH / 2;
+          const shakeAmt = crashed ? 0 : tier === 2 ? 5 : tier === 3 ? 8 : 0;
+          const srvX = baseSrvX + (shakeAmt ? Math.sin(tick * 1.9) * shakeAmt : 0);
+          const srvY = baseSrvY + (shakeAmt ? Math.cos(tick * 2.3) * (shakeAmt * 0.5) : 0);
+
+          const dbW = 148;
+          const dbH = 92;
+          const dbX = w - dbW - 24;
+          const dbY = midY - dbH / 2;
+
+          // Wire: Server -> DB
+          ctx.strokeStyle = crashed ? '#d6286e' : 'rgba(20,20,19,0.22)';
+          ctx.lineWidth = 2.6;
+          ctx.setLineDash(crashed ? [5, 5] : []);
+          ctx.beginPath();
+          ctx.moveTo(srvX + srvW, midY);
+          ctx.lineTo(dbX, midY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Update packets hitting the single server
+          for (let i = packets.length - 1; i >= 0; i -= 1) {
+            const p = packets[i];
+            if (p.state === 'incoming') {
+              const targetY = midY + (p.y - midY) * 0.92;
+              p.y += (targetY - p.y) * 0.08;
+              p.x += p.vx;
+              if (p.x >= baseSrvX - 8) {
+                if (crashed || (tier === 2 && Math.random() < 0.65) || (tier === 3 && Math.random() < 0.96)) {
+                  p.state = 'dropped';
+                  p.vx = -(2.2 + Math.random() * 2.6);
+                  p.vy = (Math.random() - 0.5) * 4.8;
+                  p.life = 44;
+                  p.label = crashed ? '💀 DOWN' : '✕ 503';
+                } else {
+                  p.state = 'ok';
+                  p.vx = 3.8;
+                  p.vy = (Math.random() - 0.5) * 0.8;
+                  p.life = 55;
+                }
+              }
+            } else if (p.state === 'ok') {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.life -= 1;
+              if (p.x > dbX + 20 || p.life <= 0) packets.splice(i, 1);
+            } else if (p.state === 'dropped') {
+              p.x += p.vx;
+              p.y += p.vy;
+              p.vy += 0.12;
+              p.life -= 1;
+              if (p.life <= 0) packets.splice(i, 1);
+            }
           }
-          if (nodes) {
-            nodes.innerHTML = `
-              <div class="card ${t.ok ? '' : 'card-rose'}" style="padding:12px 18px;"><strong class="mono">${t.ok ? 'API Server' : '🔥 API Server (100%)'}</strong></div>
-              <strong class="mono">→</strong>
-              <div class="card ${t.ok ? '' : 'card-rose'}" style="padding:12px 18px;"><strong class="mono">Primary DB</strong></div>
-            `;
+
+          // Draw packets
+          packets.forEach((p) => {
+            ctx.save();
+            if (p.state === 'incoming') {
+              ctx.fillStyle = tier >= 2 ? '#F05D9B' : '#8FA8FF';
+              ctx.strokeStyle = '#141413';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, tier >= 2 ? 5.2 : 6.8, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else if (p.state === 'ok') {
+              ctx.fillStyle = '#1BA89B';
+              ctx.strokeStyle = '#141413';
+              ctx.lineWidth = 1.4;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, 5.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            } else if (p.state === 'dropped') {
+              ctx.globalAlpha = Math.max(0, p.life / 44);
+              ctx.fillStyle = '#D90429';
+              ctx.beginPath();
+              ctx.roundRect(p.x - 24, p.y - 9, 48, 18, 6);
+              ctx.fill();
+              ctx.fillStyle = '#FFFFFF';
+              ctx.font = '700 8px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(p.label || '✕ 503', p.x, p.y + 3);
+            }
+            ctx.restore();
+          });
+
+          // Draw smoke & sparks behind/above server
+          smokes.forEach((sm) => {
+            ctx.save();
+            ctx.globalAlpha = sm.alpha;
+            ctx.fillStyle = sm.isSpark ? '#F7C948' : crashed ? '#27272A' : '#71717A';
+            ctx.beginPath();
+            ctx.arc(sm.x, sm.y, sm.isSpark ? 3.5 : sm.r, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          });
+
+          // Draw Single Server Box (with thermal color shift + live CPU bar + CRASH state)
+          const srvBg = crashed ? '#18181B' : tier >= 2 ? '#FDEBF3' : tier === 1 ? '#FEF6D8' : '#E3F7F4';
+          const srvBorder = crashed ? '#D90429' : tier >= 2 ? '#D90429' : '#141413';
+          drawCard(srvX, srvY, srvW, srvH, srvBg, srvBorder);
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = crashed ? '#FFFFFF' : '#141413';
+          ctx.font = '700 13.5px "Zimula", sans-serif';
+          ctx.fillText(
+            crashed ? '💀 SERVER CRASHED' : tier >= 2 ? '🔥 1× API Server' : '🖥️ 1× API Server',
+            srvX + srvW / 2,
+            srvY + 30
+          );
+
+          ctx.fillStyle = crashed ? '#FCA5A5' : tier >= 2 ? '#D90429' : '#4E4A44';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.fillText(
+            crashed ? 'OUT OF MEMORY (OOM)' : tier === 2 ? 'CHOKING · QUEUE FULL!' : tier === 1 ? 'Handling traffic...' : 'localhost:3000 · Idle',
+            srvX + srvW / 2,
+            srvY + 48
+          );
+
+          // Live CPU Meter bar inside the server
+          const barX = srvX + 20;
+          const barY = srvY + 66;
+          const barW = srvW - 40;
+          ctx.fillStyle = crashed ? '#27272A' : '#FFFFFF';
+          ctx.strokeStyle = crashed ? '#52525B' : '#141413';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(barX, barY, barW, 18, 9);
+          ctx.fill();
+          ctx.stroke();
+
+          const fillPct = crashed ? 1 : Math.min(1, heat);
+          ctx.fillStyle = crashed ? '#D90429' : heat > 0.78 ? '#D90429' : heat > 0.4 ? '#F7C948' : '#1BA89B';
+          ctx.beginPath();
+          ctx.roundRect(barX + 2, barY + 2, Math.max(8, (barW - 4) * fillPct), 14, 7);
+          ctx.fill();
+
+          ctx.fillStyle = crashed ? '#FFFFFF' : '#141413';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText(
+            crashed ? 'CPU: DEAD · 0 req/s' : `CPU: ${Math.round(fillPct * 100)}%`,
+            srvX + srvW / 2,
+            barY + 34
+          );
+
+          // Draw Primary DB Box (locks up under overload!)
+          const dbDead = crashed || tier >= 2;
+          drawCard(dbX, dbY, dbW, dbH, dbDead ? '#FDEBF3' : '#FFFFFF', dbDead ? '#D90429' : '#141413');
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 12.5px "Zimula", sans-serif';
+          ctx.fillText('🗄️ 1× Database', dbX + dbW / 2, dbY + 34);
+          ctx.fillStyle = dbDead ? '#D90429' : '#138a7f';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText(crashed ? '✕ UNREACHABLE' : tier === 2 ? '🔒 CONNECTIONS FULL' : '✓ Fast queries', dbX + dbW / 2, dbY + 56);
+
+          // Top warning banner when crashing!
+          if (crashed) {
+            ctx.fillStyle = '#D90429';
+            ctx.beginPath();
+            ctx.roundRect(w / 2 - 196, 10, 392, 26, 9);
+            ctx.fill();
+            ctx.fillStyle = '#FFFFFF';
+            ctx.font = '700 10.5px "JetBrains Mono", monospace';
+            ctx.fillText('⚠️ APP IS DOWN — 10 LAKH USERS HITTING A DEAD SERVER', w / 2, 27);
+          } else if (tier === 2) {
+            ctx.fillStyle = '#141413';
+            ctx.beginPath();
+            ctx.roundRect(w / 2 - 188, 10, 376, 24, 8);
+            ctx.fill();
+            ctx.fillStyle = '#F7C948';
+            ctx.font = '700 9.5px "JetBrains Mono", monospace';
+            ctx.fillText('🔥 1 server overwhelmed — users getting 503 Timeout errors!', w / 2, 26);
           }
         } else {
-          const st = [
-            { c: '4%', l: '6 ms', e: '0.0%' },
-            { c: '12%', l: '11 ms', e: '0.0%' },
-            { c: '38%', l: '24 ms', e: '0.01%' },
-            { c: '64%', l: '42 ms', e: '0.02%' },
-          ][idx];
-          setTxt('s7-arch', 'LB + 32 Pods + Redis + Shards');
-          setTxt('s7-cpu', st.c);
-          setTxt('s7-lat', st.l);
-          setTxt('s7-err', st.e);
-          setTxt('s7-note', 'Stateless replicas fan out traffic; 90% of reads hit Redis RAM; async writes flow via queues.');
-          if (pill) {
-            pill.textContent = 'AUTO-SCALED ✓';
-            pill.className = 'badge teal';
-          }
-          if (nodes) {
-            nodes.innerHTML = `
-              <div class="card card-yellow" style="padding:10px 14px;"><strong class="mono small">LB</strong></div>
-              <strong class="mono">→</strong>
-              <div class="card card-blue" style="padding:10px 14px;"><strong class="mono small">32× Pods</strong></div>
-              <strong class="mono">→</strong>
-              <div class="card card-teal" style="padding:10px 14px;"><strong class="mono small">Redis</strong></div>
-              <strong class="mono">→</strong>
-              <div class="card" style="padding:10px 14px;"><strong class="mono small">Shards</strong></div>
-            `;
-          }
-        }
-      };
+          // ======================================================
+          // MODE B: SCALED SYSTEM (LB -> 4 Parallel Servers -> Cache + DB)
+          // ======================================================
+          const lbX = 186;
+          const lbW = 112;
+          const lbH = 92;
+          const srvX = w * 0.45;
+          const srvW = 138;
+          const srvH = 44;
+          const srvYs = [h * 0.19, h * 0.4, h * 0.61, h * 0.82];
 
-      const bSingle = document.getElementById('s7-single');
-      const bScaled = document.getElementById('s7-scaled');
-      const slider = document.getElementById('s7-slider') as HTMLInputElement | null;
-      slider?.addEventListener('input', update);
-      bSingle?.addEventListener('click', () => {
-        scaled = false;
-        bSingle.className = 'btn btn-rose';
-        if (bScaled) bScaled.className = 'btn';
-        update();
-      });
-      bScaled?.addEventListener('click', () => {
-        scaled = true;
-        bScaled.className = 'btn btn-teal';
-        if (bSingle) bSingle.className = 'btn';
-        update();
-      });
-      (this as unknown as { _step?: (s: number) => void })._step = (s: number) => {
-        if (!slider) return;
-        if (s === 1) {
-          slider.value = '3';
-          scaled = false;
-          if (bSingle) bSingle.className = 'btn btn-rose';
-          if (bScaled) bScaled.className = 'btn';
+          const cacheX = w - 210;
+          const cacheW = 188;
+          const cacheY = h * 0.25 - 38;
+          const dbY = h * 0.72 - 38;
+
+          // Connecting lines
+          ctx.strokeStyle = 'rgba(27, 168, 155, 0.34)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(124, midY);
+          ctx.lineTo(lbX, midY);
+          srvYs.forEach((sy) => {
+            ctx.moveTo(lbX + lbW, midY);
+            ctx.lineTo(srvX, sy);
+            ctx.moveTo(srvX + srvW, sy);
+            ctx.lineTo(cacheX, cacheY + 38);
+            ctx.moveTo(srvX + srvW, sy);
+            ctx.lineTo(cacheX, dbY + 38);
+          });
+          ctx.stroke();
+
+          // Update packets flowing smoothly through the scaled cluster!
+          for (let i = packets.length - 1; i >= 0; i -= 1) {
+            const p = packets[i];
+            if (p.state === 'incoming') {
+              p.x += p.vx * 1.15;
+              const targetY = p.x < lbX + lbW / 2 ? midY : srvYs[p.lane];
+              p.y += (targetY - p.y) * 0.14;
+              if (p.x >= srvX + srvW) {
+                p.state = Math.random() < 0.78 ? 'cached' : 'ok';
+              }
+            } else {
+              const destY = p.state === 'cached' ? cacheY + 38 : dbY + 38;
+              p.x += 4.6;
+              p.y += (destY - p.y) * 0.14;
+              if (p.x >= cacheX + 12) packets.splice(i, 1);
+            }
+          }
+
+          // Draw flowing teal & yellow packets
+          packets.forEach((p) => {
+            ctx.fillStyle = p.state === 'cached' ? '#F7C948' : '#1BA89B';
+            ctx.strokeStyle = '#141413';
+            ctx.lineWidth = 1.3;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 4.8, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          });
+
+          // 1. Load Balancer
+          drawCard(lbX, midY - lbH / 2, lbW, lbH, '#FEF6D8');
+          ctx.fillStyle = '#141413';
+          ctx.textAlign = 'center';
+          ctx.font = '700 12px "Zimula", sans-serif';
+          ctx.fillText('🧭 Host (LB)', lbX + lbW / 2, midY - 4);
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.fillText('Splits traffic', lbX + lbW / 2, midY + 14);
+
+          // 2. 4 Parallel Servers (all calm & green!)
+          const podLoad = tier === 0 ? 4 : tier === 1 ? 14 : tier === 2 ? 38 : 62;
+          srvYs.forEach((sy, idx) => {
+            drawCard(srvX, sy - srvH / 2, srvW, srvH, '#E3F7F4', '#141413', false);
+            ctx.fillStyle = '#141413';
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(`🖥️ Server ${idx + 1}`, srvX + 10, sy - 2);
+            ctx.fillStyle = '#138a7f';
+            ctx.textAlign = 'right';
+            ctx.fillText(`${podLoad}%`, srvX + srvW - 10, sy - 2);
+
+            // Tiny green load bar
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.roundRect(srvX + 10, sy + 6, srvW - 20, 7, 4);
+            ctx.fill();
+            ctx.fillStyle = '#1BA89B';
+            ctx.beginPath();
+            ctx.roundRect(srvX + 10, sy + 6, Math.max(6, (srvW - 20) * (podLoad / 100)), 7, 4);
+            ctx.fill();
+          });
+
+          // 3. Cache (RAM) + Sharded DB
+          drawCard(cacheX, cacheY, cacheW, 76, '#FEF6D8');
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 12px "Zimula", sans-serif';
+          ctx.fillText('⚡ Fast Cache (RAM)', cacheX + cacheW / 2, cacheY + 28);
+          ctx.fillStyle = '#138a7f';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.fillText('80% reads in 0.1ms ✓', cacheX + cacheW / 2, cacheY + 48);
+
+          drawCard(cacheX, dbY, cacheW, 76, '#EEF2FF');
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 12px "Zimula", sans-serif';
+          ctx.fillText('🗄️ Sharded DBs', cacheX + cacheW / 2, dbY + 28);
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.fillText('Clean writes · Zero lock', cacheX + cacheW / 2, dbY + 48);
+
+          // Calm top status banner
+          ctx.fillStyle = '#138a7f';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('✓ Traffic split across servers + absorbed by Cache — 10 Lakh users, 0 crashes!', w / 2, 18);
         }
-        if (s === 2) {
-          slider.value = '3';
-          scaled = true;
-          if (bScaled) bScaled.className = 'btn btn-teal';
-          if (bSingle) bSingle.className = 'btn';
-        }
-        update();
+
+        ctx.textAlign = 'left';
+        rafId = requestAnimationFrame(draw);
       };
-      update();
+      draw();
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
     },
     onStep(step) {
       (this as unknown as { _step?: (s: number) => void })._step?.(step);
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
     },
   },
 

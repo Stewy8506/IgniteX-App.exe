@@ -45,7 +45,7 @@ export const slidesPart1: SlideDef[] = [
     id: 'what-is-an-app',
     actIndex: 1,
     actLabel: '01 / HOW APPS WORK',
-    title: 'What an app is',
+    title: 'What is an App?',
     steps: 5,
     notes: '',
     render() {
@@ -89,7 +89,7 @@ export const slidesPart1: SlideDef[] = [
         <div class="slide" style="gap:24px;">
           <div class="slide-head">
             <div>
-              <div class="kicker">WHAT AN APP IS</div>
+              <div class="kicker">What is an App?</div>
               <h2 class="title" style="font-size:clamp(2.3rem, 4vw, 3.7rem);">
                 An app solves <span class="hl-yellow">one problem</span> really well.
               </h2>
@@ -999,119 +999,237 @@ export const slidesPart1: SlideDef[] = [
     },
   },
 
-  // SLIDE 6: COMBINED PDF SLIDES 13 + 14 — BORROW, DON'T BUILD (Nobody builds everything + Interactive Razorpay Chaos!)
+  // SLIDE 6: NOBODY BUILDS EVERYTHING (Bridges from React Native stack choice -> Borrowed Parts + No Cloud)
   {
-    id: 'borrow-dont-build',
+    id: 'nobody-builds-everything',
     actIndex: 1,
     actLabel: '01 / HOW APPS WORK',
-    title: "Nobody builds everything — build it yourself, or Razorpay?",
+    title: 'Nobody builds everything.',
     steps: 4,
+    notes: '',
+    render() {
+      const tile = (name: string, src: string) => `
+        <div class="svc-logo-tile">
+          <img src="${src}" alt="${name}" class="svc-logo-img" />
+          <span class="svc-logo-name">${name}</span>
+        </div>`;
+
+      return `
+        <div class="slide" style="gap:15px;">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">STACK PICKED · NOW WHAT?</div>
+              <h2 class="title">Nobody builds <span class="hl-yellow">everything</span>.</h2>
+              <p class="subtitle">
+                You picked React Native to build your screens. You still don't code maps, login, notifications, or servers from scratch.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap:18px; align-items:stretch;">
+            <!-- Left: Your 10% vs Borrowed 90% -->
+            <div class="col" style="gap:12px;">
+              <div class="card card-yellow" data-step="1" style="padding:14px 18px;">
+                <div class="between" style="margin-bottom:4px;">
+                  <span class="badge ink">YOUR CODE · THE 10%</span>
+                  <span class="mono small" style="font-weight:700;">React Native + Expo</span>
+                </div>
+                <p style="font-family:var(--font-display); font-size:1.12rem; font-weight:700; margin:6px 0 0; line-height:1.28;">
+                  Your screens, your idea, and the one problem your app solves.
+                </p>
+              </div>
+
+              <div class="card" data-step="2" style="padding:14px 18px; flex:1;">
+                <div class="between" style="margin-bottom:10px;">
+                  <span class="mono small muted" style="font-weight:700;">BORROWED PARTS · THE OTHER 90%</span>
+                  <span class="badge teal">PLUG IN VIA SDK</span>
+                </div>
+                <div class="grid-2" style="gap:10px;">
+                  <div class="card-flat" style="padding:10px 12px;">
+                    <div class="small" style="font-weight:700;">Payments</div>
+                    <div class="svc-logo-row">
+                      ${tile('Razorpay', '/logos/services/razorpay.svg')}
+                      ${tile('Stripe', '/logos/services/stripe.svg')}
+                    </div>
+                  </div>
+                  <div class="card-flat" style="padding:10px 12px;">
+                    <div class="small" style="font-weight:700;">Maps</div>
+                    <div class="svc-logo-row">
+                      ${tile('Google Maps', '/logos/googlemaps.svg')}
+                      ${tile('Mapbox', '/logos/services/mapbox.svg')}
+                    </div>
+                  </div>
+                  <div class="card-flat" style="padding:10px 12px;">
+                    <div class="small" style="font-weight:700;">Notifications</div>
+                    <div class="svc-logo-row">
+                      ${tile('Firebase', '/logos/services/firebase.svg')}
+                      ${tile('Expo Push', '/logos/services/expo.svg')}
+                    </div>
+                  </div>
+                  <div class="card-flat" style="padding:10px 12px;">
+                    <div class="small" style="font-weight:700;">Sign in with</div>
+                    <div class="svc-logo-row">
+                      ${tile('Google', '/logos/services/google.svg')}
+                      ${tile('Apple', '/logos/services/apple.svg')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: There is no cloud -->
+            <div class="card card-blue col" data-step="3" style="justify-content:space-between; padding:16px 20px;">
+              <div>
+                <span class="badge ink">THERE IS NO CLOUD</span>
+                <h3 style="font-family:var(--font-display); font-size:1.38rem; font-weight:700; margin:10px 0 6px; line-height:1.2;">
+                  It's just someone else's computer, rented by the hour.
+                </h3>
+                <p class="small muted" style="margin:0 0 12px; line-height:1.4;">
+                  You don't buy server racks in your hostel room either. You rent them as you grow.
+                </p>
+
+                <div class="col" style="gap:10px;">
+                  <div class="card-flat" style="padding:10px 14px; background:#FFFFFF;">
+                    <div class="between">
+                      <strong>Rent raw servers</strong>
+                      <span class="mono small muted">more control</span>
+                    </div>
+                    <div class="svc-logo-row" style="gap:18px;">
+                      ${tile('AWS', '/logos/services/aws.svg')}
+                      ${tile('Google Cloud', '/logos/services/gcp.svg')}
+                      ${tile('Azure', '/logos/services/azure.svg')}
+                    </div>
+                  </div>
+                  <div class="card-flat" style="padding:10px 14px; background:#FFFFFF;">
+                    <div class="between">
+                      <strong>Or the easy way</strong>
+                      <span class="badge teal">BEST FOR FIRST APPS</span>
+                    </div>
+                    <div class="svc-logo-row" style="gap:18px;">
+                      ${tile('Firebase', '/logos/services/firebase.svg')}
+                      ${tile('Supabase', '/logos/services/supabase.svg')}
+                      ${tile('Vercel', '/logos/services/vercel.svg')}
+                      ${tile('Render', '/logos/services/render.svg')}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="small muted" style="margin-top:10px; font-weight:600;">
+                Even Zomato, Swiggy &amp; Uber plug in maps, payments, and rented servers.
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-yellow" data-step="4" style="padding:11px 22px; text-align:center;">
+            <span style="font-family:var(--font-display); font-size:1.15rem; font-weight:700;">
+              Build what makes your app <u>different</u>. Borrow everything else — let's see why with payments →
+            </span>
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  // SLIDE 7: BUILD A PAYMENT GATEWAY OR USE RAZORPAY?
+  {
+    id: 'payment-gateway-or-razorpay',
+    actIndex: 1,
+    actLabel: '01 / HOW APPS WORK',
+    title: 'Build a payment gateway, or use Razorpay?',
+    steps: 3,
     notes: '',
     render() {
       return `
         <div class="slide" style="gap:16px;">
           <div class="slide-head">
             <div>
-              <div class="kicker">BORROW, DON'T BUILD</div>
-              <h2 class="title">Nobody builds everything — <span class="hl-yellow">or Razorpay?</span></h2>
+              <div class="kicker">BORROW, DON'T BUILD · REAL EXAMPLE</div>
+              <h2 class="title">Build a <span class="hl-rose">payment gateway</span>, or use <span class="hl-teal">Razorpay</span>?</h2>
+              <p class="subtitle">
+                Say your app charges ₹499. You have two ways to take that money.
+              </p>
             </div>
-            <div class="row">
-              <button id="s6-tab-diy" class="btn btn-rose">🔥 Build it yourself</button>
-              <button id="s6-tab-rzp" class="btn">🛡️ Use Razorpay</button>
-            </div>
+            <button id="s7-sim-pay" class="btn btn-teal">⚡ Simulate ₹499 Payment</button>
           </div>
 
           <div class="grid-2" style="gap:18px; align-items:stretch;">
-            <!-- Left: PDF Slide 13 (Borrowed parts + There is no cloud) -->
-            <div class="col" style="gap:12px;">
-              <div class="card" data-step="1" style="padding:16px 18px;">
-                <div class="mono small muted" style="font-weight:700; margin-bottom:10px;">BORROWED PARTS</div>
-                <div class="grid-2" style="gap:10px;">
-                  <div class="card-flat" style="padding:9px 12px;"><strong>Payments</strong><div class="small muted">Razorpay, Stripe</div></div>
-                  <div class="card-flat" style="padding:9px 12px;"><strong>Maps</strong><div class="small muted">Google Maps, Mapbox</div></div>
-                  <div class="card-flat" style="padding:9px 12px;"><strong>Notifications</strong><div class="small muted">Firebase, Expo push</div></div>
-                  <div class="card-flat" style="padding:9px 12px;"><strong>Sign in with</strong><div class="small muted">Google, Apple</div></div>
+            <!-- Left: DIY Payment Gateway -->
+            <div class="card card-rose col" data-step="1" style="justify-content:space-between; padding:18px 20px;">
+              <div>
+                <span class="badge rose">BUILD IT YOURSELF · 3 AM FIRES</span>
+                <h3 style="font-family:var(--font-display); font-size:1.4rem; margin:10px 0 12px;">Your own payment gateway</h3>
+                <div class="col" style="gap:8px; font-size:0.9rem;">
+                  <div class="card-flat" style="padding:9px 12px; background:#FFFFFF;"><strong>RBI licence:</strong> ₹15 crore net worth just to apply.</div>
+                  <div class="card-flat" style="padding:9px 12px; background:#FFFFFF;">Card security rules (<strong>PCI-DSS</strong>) and yearly audits.</div>
+                  <div class="card-flat" style="padding:9px 12px; background:#FFFFFF;">Tie-ups for UPI, cards, net banking, and wallets.</div>
+                  <div class="card-flat" style="padding:9px 12px; background:#FFFFFF;">Fraud checks, refunds, and stuck/failed payments.</div>
+                  <div class="card-flat" style="padding:9px 12px; background:#FFFFFF;">Someone awake at <strong>3 AM</strong> when payments break.</div>
                 </div>
               </div>
 
-              <div class="card card-blue" data-step="2" style="padding:16px 18px; flex:1;">
-                <span class="badge ink">THERE IS NO CLOUD</span>
-                <p style="font-family:var(--font-display); font-size:1.15rem; font-weight:700; margin:10px 0 6px;">
-                  It's just someone else's computer, rented by the hour.
-                </p>
-                <div class="small" style="line-height:1.5; color:var(--ink-soft);">
-                  <div><strong>Rent servers:</strong> AWS, Google Cloud, Azure</div>
-                  <div><strong>Or the easy way:</strong> Firebase, Supabase, Vercel, Render</div>
-                </div>
+              <div class="mono small" style="margin-top:12px; padding-top:10px; border-top:1.5px dashed rgba(20,20,19,0.2); font-weight:700; color:#b81d5c;">
+                ⏱ 1–2 years &nbsp;·&nbsp; 💰 ₹15 Cr+ &nbsp;·&nbsp; 👥 Whole team
               </div>
             </div>
 
-            <!-- Right: PDF Slide 14 (Live Interactive DIY Chaos vs Razorpay SDK) -->
-            <div id="s6-panel" class="card card-rose col" data-step="3" style="justify-content:space-between;">
-              <div id="s6-panel-body"></div>
-            </div>
-          </div>
-
-          <div class="card card-yellow" style="padding:12px 22px; text-align:center;">
-            <span style="font-family:var(--font-display); font-size:1.18rem; font-weight:700;">
-              Build what makes your app <u>different</u>. Borrow everything else.
-            </span>
-          </div>
-        </div>
-      `;
-    },
-    onEnter() {
-      const diyHTML = `
-        <div>
-          <span class="badge rose">BUILD IT YOURSELF · 3 AM FIRES</span>
-          <h3 style="font-family:var(--font-display); font-size:1.38rem; margin:10px 0 10px;">Your own payment system</h3>
-          <div class="col" style="gap:8px; font-size:0.9rem;">
-            <div class="card-flat" style="padding:9px 12px;"><strong>RBI licence:</strong> ₹15 crore net worth just to apply.</div>
-            <div class="card-flat" style="padding:9px 12px;">Card security rules (<strong>PCI-DSS</strong>) and audits.</div>
-            <div class="card-flat" style="padding:9px 12px;">Tie-ups for UPI, cards, net banking, wallets.</div>
-            <div class="card-flat" style="padding:9px 12px;">Fraud checks, refunds, failed payments.</div>
-            <div class="card-flat" style="padding:9px 12px;">Someone awake at <strong>3 AM</strong> when payments fail.</div>
-          </div>
-        </div>
-      `;
-
-      const rzpHTML = `
-        <div>
-          <span class="badge teal">USE RAZORPAY · 6 LINES OF CODE</span>
-          <h3 style="font-family:var(--font-display); font-size:1.38rem; margin:10px 0 6px;">Add their SDK and get paid</h3>
-          <p class="small muted" style="margin:0 0 10px;">They hold the licence, the audits and the bank tie-ups.</p>
-          <pre class="code-box" style="font-size:0.8rem;"><span class="kw">const</span> options = {
+            <!-- Right: Razorpay SDK -->
+            <div class="card card-teal col" data-step="2" style="justify-content:space-between; padding:18px 20px;">
+              <div>
+                <span class="badge teal">USE RAZORPAY · 6 LINES OF CODE</span>
+                <h3 style="font-family:var(--font-display); font-size:1.4rem; margin:10px 0 6px;">Add their SDK and get paid</h3>
+                <p class="small muted" style="margin:0 0 10px;">They hold the RBI licence, the audits, and every bank tie-up.</p>
+                <pre class="code-box" style="font-size:0.82rem; margin:0;"><span class="kw">const</span> options = {
   key: <span class="str">"rzp_test_..."</span>,
   amount: <span class="num">49900</span>,   <span class="cm">// ₹499, in paise</span>
   currency: <span class="str">"INR"</span>,
   name: <span class="str">"app.exe merch"</span>,
 };
 RazorpayCheckout.<span class="fn">open</span>(options);</pre>
-          <div class="card-flat mt-sm" style="padding:9px 12px;">
-            <strong>2% per payment</strong>, plus GST, on Razorpay's standard plan.
+                <div id="s7-rzp-status" class="card-flat mt-sm" style="padding:10px 12px; background:#FFFFFF; transition:background 0.2s;">
+                  <strong>2% per payment</strong>, plus GST, on Razorpay's standard plan.
+                </div>
+              </div>
+
+              <div class="mono small" style="margin-top:12px; padding-top:10px; border-top:1.5px dashed rgba(20,20,19,0.2); font-weight:700; color:#0f766e;">
+                ⏱ 15 minutes &nbsp;·&nbsp; 💰 2% + GST &nbsp;·&nbsp; 👤 Just you
+              </div>
+            </div>
+          </div>
+
+          <div class="card card-yellow" data-step="3" style="padding:12px 22px; text-align:center;">
+            <span style="font-family:var(--font-display); font-size:1.18rem; font-weight:700;">
+              Don't spend a year rebuilding Razorpay. Spend a weekend building your actual app.
+            </span>
           </div>
         </div>
       `;
-
-      const setTab = (useRzp: boolean) => {
-        const panel = document.getElementById('s6-panel');
-        const body = document.getElementById('s6-panel-body');
-        const bDiy = document.getElementById('s6-tab-diy');
-        const bRzp = document.getElementById('s6-tab-rzp');
-        if (panel) panel.className = `card ${useRzp ? 'card-teal' : 'card-rose'} col visible`;
-        if (body) body.innerHTML = useRzp ? rzpHTML : diyHTML;
-        if (bDiy) bDiy.className = !useRzp ? 'btn btn-rose' : 'btn';
-        if (bRzp) bRzp.className = useRzp ? 'btn btn-teal' : 'btn';
-      };
-
-      document.getElementById('s6-tab-diy')?.addEventListener('click', () => setTab(false));
-      document.getElementById('s6-tab-rzp')?.addEventListener('click', () => setTab(true));
-      (this as unknown as { _tab?: (r: boolean) => void })._tab = setTab;
-      setTab(false);
     },
-    onStep(step) {
-      if (step >= 4) (this as unknown as { _tab?: (r: boolean) => void })._tab?.(true);
-      else if (step === 3) (this as unknown as { _tab?: (r: boolean) => void })._tab?.(false);
+    onEnter() {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const btn = document.getElementById('s7-sim-pay');
+      const status = document.getElementById('s7-rzp-status');
+
+      btn?.addEventListener('click', () => {
+        if (timer) clearTimeout(timer);
+        if (status) {
+          status.style.background = 'var(--yellow-soft)';
+          status.innerHTML = '<strong>⏳ Opening UPI checkout sheet...</strong> verifying ₹499 with bank';
+        }
+        timer = setTimeout(() => {
+          if (status) {
+            status.style.background = '#d4f5ee';
+            status.innerHTML = '<strong>✓ Paid ₹499 via UPI in 1.1s!</strong> ₹487.22 settled to your account (2% + GST).';
+          }
+        }, 650);
+      });
+
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => {
+        if (timer) clearTimeout(timer);
+      };
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
     },
   },
 
