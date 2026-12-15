@@ -170,69 +170,1385 @@ export const slidesPart3: SlideDef[] = [
     },
     onEnter() {
       const snippets = [
-`import { View, Text, Pressable, StyleSheet } from 'react-native';
-
-export default function TimerScreen() {
+`import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+const COLORS = {
+  background: '#FAF9F6',
+  ink: '#171715',
+  muted: '#77746D',
+  line: '#E8E4DA',
+  cream: '#FFF5D8',
+  yellow: '#FFD34E',
+  white: '#FFFFFF',
+};
+const MONO_FONT = Platform.select({
+  ios: 'ui-monospace',
+  web: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+  default: 'monospace',
+});
+const DIAL_SHADOW_OFFSET = 7;
+const BUTTON_SHADOW_OFFSET = 5;
+function ButtonIcon({ name }) {
+  if (name === 'pause') {
+    return (
+      <View style={styles.pauseIcon}>
+        <View style={styles.pauseBar} />
+        <View style={styles.pauseBar} />
+      </View>
+    );
+  }
+  if (name === 'flag') {
+    return (
+      <View style={styles.flagIcon}>
+        <View style={styles.flagPole} />
+        <View style={styles.flagCloth}>
+          <View style={styles.flagNotch} />
+        </View>
+      </View>
+    );
+  }
+  return <View style={styles.playIcon} />;
+}
+function StopwatchButton({
+  label,
+  accessibilityLabel,
+  onPress,
+  variant = 'light',
+  icon,
+  style,
+}) {
   return (
-    <View style={styles.container}>
-      <Text style={styles.time}>00:00.0</Text>
-      <Pressable style={styles.btn}>
-        <Text style={styles.btnText}>Start</Text>
+    <View style={[styles.buttonFrame, style]}>
+      <View pointerEvents="none" style={styles.buttonShadow} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        hitSlop={4}
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.button,
+          variant === 'primary' ? styles.primaryButton : styles.lightButton,
+          pressed && styles.pressedButton,
+        ]}>
+        {icon && <ButtonIcon name={icon} />}
+        <Text style={styles.buttonText}>{label}</Text>
       </Pressable>
     </View>
   );
-}`,
-`import { useState, useEffect } from 'react';
-
-const [elapsedMs, setElapsedMs] = useState(0);
-const [isRunning, setIsRunning] = useState(false);
-
-useEffect(() => {
-  if (!isRunning) return;
-
-  const id = setInterval(() => {
-    setElapsedMs((prev) => prev + 100); // avoids stale closure!
-  }, 100);
-
-  return () => clearInterval(id); // critical cleanup!
-}, [isRunning]);`,
-`import { useState, useEffect } from 'react';
-import { View, Text, Pressable, StyleSheet } from 'react-native';
-
-export default function TimerScreen() {
-  const [ms, setMs] = useState(0);
-  const [running, setRunning] = useState(false);
-
-  useEffect(() => {
-    if (!running) return;
-    const id = setInterval(() => setMs((p) => p + 100), 100);
-    return () => clearInterval(id);
-  }, [running]);
-
-  const mins = String(Math.floor(ms / 60000)).padStart(2, '0');
-  const secs = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
-  const tenths = Math.floor((ms % 1000) / 100);
-
+}
+export default function StopwatchScreen() {
+  const { width, height } = useWindowDimensions();
+  const dialSize = Math.round(
+    Math.min(300, Math.max(210, Math.min(width - 64, height * 0.36)))
+  );
+  const digitFontSize = Math.round(dialSize * 0.16);
+  const dialSectionMargin = height < 700 ? 20 : 28;
   return (
-    <View style={styles.container}>
-      <Text style={styles.time}>{mins}:{secs}.{tenths}</Text>
-      <View style={styles.row}>
-        <Pressable onPress={() => setRunning((r) => !r)} style={styles.btn}>
-          <Text style={styles.btnText}>{running ? 'Pause' : 'Start'}</Text>
-        </Pressable>
-        <Pressable onPress={() => { setRunning(false); setMs(0); }} style={styles.btn}>
-          <Text style={styles.btnText}>Reset</Text>
-        </Pressable>
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>STOPWATCH</Text>
+          <Text style={styles.title}>Focus on Every Second</Text>
+          <Text style={styles.subtitle}>A simple timer for every moment.</Text>
+        </View>
+        <View
+          style={[
+            styles.timerSection,
+            { marginTop: dialSectionMargin, marginBottom: dialSectionMargin },
+          ]}>
+          <View
+            style={{
+              width: dialSize + DIAL_SHADOW_OFFSET,
+              height: dialSize + DIAL_SHADOW_OFFSET,
+              paddingRight: DIAL_SHADOW_OFFSET,
+              paddingBottom: DIAL_SHADOW_OFFSET,
+              position: 'relative',
+            }}>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.timerShadow,
+                {
+                  width: dialSize,
+                  height: dialSize,
+                  borderRadius: dialSize / 2,
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.timerFace,
+                {
+                  width: dialSize,
+                  height: dialSize,
+                  borderRadius: dialSize / 2,
+                },
+              ]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.timerDigits, { fontSize: digitFontSize }]}>
+                00:00.0
+              </Text>
+              <Text style={styles.timerStatus}>READY</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.controls}>
+          <View style={styles.buttonRow}>
+            <StopwatchButton
+              label="Start"
+              accessibilityLabel="Start stopwatch"
+              onPress={() => {}}
+              variant="primary"
+              icon="play"
+              style={styles.rowButton}
+            />
+            <StopwatchButton
+              label="Lap"
+              accessibilityLabel="Record lap"
+              onPress={() => {}}
+              icon="flag"
+              style={styles.rowButton}
+            />
+          </View>
+          <StopwatchButton
+            label="Reset"
+            accessibilityLabel="Reset stopwatch and clear lap history"
+            onPress={() => {}}
+            style={styles.resetButton}
+          />
+        </View>
+        <View style={styles.lapHistory}>
+          <Text style={styles.sectionTitle}>LAP HISTORY</Text>
+          <Text style={styles.emptyState}>No laps recorded yet.</Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 28,
+  },
+  header: {
+    alignItems: 'center',
+  },
+  eyebrow: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    marginBottom: 8,
+  },
+  title: {
+    color: COLORS.ink,
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    lineHeight: 36,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: COLORS.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  timerSection: {
+    alignItems: 'center',
+  },
+  timerShadow: {
+    position: 'absolute',
+    top: DIAL_SHADOW_OFFSET,
+    left: DIAL_SHADOW_OFFSET,
+    backgroundColor: COLORS.ink,
+  },
+  timerFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderWidth: 3,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.cream,
+  },
+  timerDigits: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -1.5,
+    ...Platform.select({
+      android: { includeFontPadding: false },
+      default: {},
+    }),
+  },
+  timerStatus: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    marginTop: 9,
+  },
+  controls: {
+    alignItems: 'center',
+    gap: 14,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    gap: 14,
+  },
+  rowButton: {
+    flex: 1,
+  },
+  resetButton: {
+    width: '49%',
+    minWidth: 144,
+  },
+  buttonFrame: {
+    position: 'relative',
+    paddingRight: BUTTON_SHADOW_OFFSET,
+    paddingBottom: BUTTON_SHADOW_OFFSET,
+  },
+  buttonShadow: {
+    position: 'absolute',
+    top: BUTTON_SHADOW_OFFSET,
+    left: BUTTON_SHADOW_OFFSET,
+    right: 0,
+    bottom: 0,
+    borderRadius: 999,
+    backgroundColor: COLORS.ink,
+  },
+  button: {
+    height: 58,
+    borderWidth: 2.5,
+    borderColor: COLORS.ink,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  primaryButton: {
+    backgroundColor: COLORS.yellow,
+  },
+  lightButton: {
+    backgroundColor: COLORS.white,
+  },
+  pressedButton: {
+    transform: [{ translateX: 4 }, { translateY: 4 }],
+  },
+  buttonText: {
+    color: COLORS.ink,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  playIcon: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 7,
+    borderBottomWidth: 7,
+    borderLeftWidth: 11,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: COLORS.ink,
+    marginLeft: 2,
+  },
+  pauseIcon: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  pauseBar: {
+    width: 3.5,
+    height: 13,
+    borderRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagIcon: {
+    width: 15,
+    height: 16,
+    position: 'relative',
+  },
+  flagPole: {
+    position: 'absolute',
+    left: 1,
+    top: 1,
+    bottom: 1,
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagCloth: {
+    position: 'absolute',
+    left: 3,
+    top: 1.5,
+    width: 11,
+    height: 8,
+    borderTopRightRadius: 1,
+    borderBottomRightRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagNotch: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    borderTopWidth: 4,
+    borderBottomWidth: 4,
+    borderRightWidth: 3.5,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderRightColor: COLORS.white,
+  },
+  lapHistory: {
+    marginTop: 26,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+    paddingTop: 18,
+  },
+  sectionTitle: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+    marginBottom: 12,
+  },
+  emptyState: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    paddingVertical: 15,
+    textAlign: 'center',
+  },
+});`,
+`import { useEffect, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+const COLORS = {
+  background: '#FAF9F6',
+  ink: '#171715',
+  muted: '#77746D',
+  line: '#E8E4DA',
+  cream: '#FFF5D8',
+  yellow: '#FFD34E',
+  white: '#FFFFFF',
+};
+const MONO_FONT = Platform.select({
+  ios: 'ui-monospace',
+  web: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+  default: 'monospace',
+});
+const DIAL_SHADOW_OFFSET = 7;
+const BUTTON_SHADOW_OFFSET = 5;
+function clockNow() {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+function formatTime(milliseconds) {
+  const safeMs = Number.isFinite(milliseconds) ? Math.max(0, Math.floor(milliseconds)) : 0;
+  const totalTenths = Math.floor(safeMs / 100);
+  const tenths = totalTenths % 10;
+  const totalSeconds = Math.floor(totalTenths / 10);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60);
+  return \`\${String(minutes).padStart(2, '0')}:\${String(seconds).padStart(2, '0')}.\${tenths}\`;
+}
+function getStopwatchStatus(isRunning, elapsedMs) {
+  if (isRunning) return 'RUNNING';
+  if (elapsedMs > 0) return 'PAUSED';
+  return 'READY';
+}
+function ButtonIcon({ name }) {
+  if (name === 'pause') {
+    return (
+      <View style={styles.pauseIcon}>
+        <View style={styles.pauseBar} />
+        <View style={styles.pauseBar} />
       </View>
+    );
+  }
+  if (name === 'flag') {
+    return (
+      <View style={styles.flagIcon}>
+        <View style={styles.flagPole} />
+        <View style={styles.flagCloth}>
+          <View style={styles.flagNotch} />
+        </View>
+      </View>
+    );
+  }
+  return <View style={styles.playIcon} />;
+}
+function StopwatchButton({
+  label,
+  accessibilityLabel,
+  onPress,
+  variant = 'light',
+  icon,
+  style,
+}) {
+  return (
+    <View style={[styles.buttonFrame, style]}>
+      <View pointerEvents="none" style={styles.buttonShadow} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        hitSlop={4}
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.button,
+          variant === 'primary' ? styles.primaryButton : styles.lightButton,
+          pressed && styles.pressedButton,
+        ]}>
+        {icon && <ButtonIcon name={icon} />}
+        <Text style={styles.buttonText}>{label}</Text>
+      </Pressable>
     </View>
   );
-}`,
+}
+export default function StopwatchScreen() {
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [isRunning, setIsRunning] = useState(false);
+  const [laps, setLaps] = useState([]);
+  const elapsedBaseRef = useRef(0);
+  const startedAtRef = useRef(0);
+  const runningRef = useRef(false);
+  const { width, height } = useWindowDimensions();
+  const dialSize = Math.round(
+    Math.min(300, Math.max(210, Math.min(width - 64, height * 0.36)))
+  );
+  const digitFontSize = Math.round(dialSize * 0.16);
+  const dialSectionMargin = height < 700 ? 20 : 28;
+  useEffect(() => {
+    if (!isRunning) return;
+    const intervalId = setInterval(() => {
+      if (!runningRef.current) return;
+      setElapsedMs(elapsedBaseRef.current + (clockNow() - startedAtRef.current));
+    }, 100);
+    return () => clearInterval(intervalId);
+  }, [isRunning]);
+  const getCurrentElapsed = () =>
+    runningRef.current
+      ? elapsedBaseRef.current + (clockNow() - startedAtRef.current)
+      : elapsedBaseRef.current;
+  const toggleRunning = () => {
+    if (runningRef.current) {
+      const currentElapsed = getCurrentElapsed();
+      runningRef.current = false;
+      elapsedBaseRef.current = currentElapsed;
+      setElapsedMs(currentElapsed);
+      setIsRunning(false);
+      return;
+    }
+    startedAtRef.current = clockNow();
+    runningRef.current = true;
+    setIsRunning(true);
+  };
+  const reset = () => {
+    runningRef.current = false;
+    elapsedBaseRef.current = 0;
+    startedAtRef.current = 0;
+    setElapsedMs(0);
+    setIsRunning(false);
+    setLaps([]);
+  };
+  const formattedTime = formatTime(elapsedMs);
+  const status = getStopwatchStatus(isRunning, elapsedMs);
+  const startAccessibilityLabel = isRunning
+    ? 'Pause stopwatch'
+    : elapsedMs > 0
+      ? 'Resume stopwatch'
+      : 'Start stopwatch';
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>STOPWATCH</Text>
+          <Text style={styles.title}>Focus on Every Second</Text>
+          <Text style={styles.subtitle}>A simple timer for every moment.</Text>
+        </View>
+        <View
+          style={[
+            styles.timerSection,
+            { marginTop: dialSectionMargin, marginBottom: dialSectionMargin },
+          ]}>
+          <View
+            accessible
+            accessibilityLabel={\`Elapsed time \${formattedTime}, \${status.toLowerCase()}\`}
+            style={{
+              width: dialSize + DIAL_SHADOW_OFFSET,
+              height: dialSize + DIAL_SHADOW_OFFSET,
+              paddingRight: DIAL_SHADOW_OFFSET,
+              paddingBottom: DIAL_SHADOW_OFFSET,
+              position: 'relative',
+            }}>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.timerShadow,
+                {
+                  width: dialSize,
+                  height: dialSize,
+                  borderRadius: dialSize / 2,
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.timerFace,
+                {
+                  width: dialSize,
+                  height: dialSize,
+                  borderRadius: dialSize / 2,
+                },
+              ]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.timerDigits, { fontSize: digitFontSize }]}>
+                {formattedTime}
+              </Text>
+              <Text style={styles.timerStatus}>{status}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.controls}>
+          <View style={styles.buttonRow}>
+            <StopwatchButton
+              label={isRunning ? 'Pause' : 'Start'}
+              accessibilityLabel={startAccessibilityLabel}
+              onPress={toggleRunning}
+              variant="primary"
+              icon={isRunning ? 'pause' : 'play'}
+              style={styles.rowButton}
+            />
+            <StopwatchButton
+              label="Lap"
+              accessibilityLabel={\`Record lap at \${formattedTime}\`}
+              onPress={() => {}}
+              icon="flag"
+              style={styles.rowButton}
+            />
+          </View>
+          <StopwatchButton
+            label="Reset"
+            accessibilityLabel="Reset stopwatch and clear lap history"
+            onPress={reset}
+            style={styles.resetButton}
+          />
+        </View>
+        <View style={styles.lapHistory}>
+          <Text style={styles.sectionTitle}>LAP HISTORY</Text>
+          {laps.length === 0 ? (
+            <Text style={styles.emptyState}>No laps recorded yet.</Text>
+          ) : null}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 28,
+  },
+  header: {
+    alignItems: 'center',
+  },
+  eyebrow: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    marginBottom: 8,
+  },
+  title: {
+    color: COLORS.ink,
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    lineHeight: 36,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: COLORS.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  timerSection: {
+    alignItems: 'center',
+  },
+  timerShadow: {
+    position: 'absolute',
+    top: DIAL_SHADOW_OFFSET,
+    left: DIAL_SHADOW_OFFSET,
+    backgroundColor: COLORS.ink,
+  },
+  timerFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderWidth: 3,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.cream,
+  },
+  timerDigits: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -1.5,
+    ...Platform.select({
+      android: { includeFontPadding: false },
+      default: {},
+    }),
+  },
+  timerStatus: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    marginTop: 9,
+  },
+  controls: {
+    alignItems: 'center',
+    gap: 14,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    gap: 14,
+  },
+  rowButton: {
+    flex: 1,
+  },
+  resetButton: {
+    width: '49%',
+    minWidth: 144,
+  },
+  buttonFrame: {
+    position: 'relative',
+    paddingRight: BUTTON_SHADOW_OFFSET,
+    paddingBottom: BUTTON_SHADOW_OFFSET,
+  },
+  buttonShadow: {
+    position: 'absolute',
+    top: BUTTON_SHADOW_OFFSET,
+    left: BUTTON_SHADOW_OFFSET,
+    right: 0,
+    bottom: 0,
+    borderRadius: 999,
+    backgroundColor: COLORS.ink,
+  },
+  button: {
+    height: 58,
+    borderWidth: 2.5,
+    borderColor: COLORS.ink,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  primaryButton: {
+    backgroundColor: COLORS.yellow,
+  },
+  lightButton: {
+    backgroundColor: COLORS.white,
+  },
+  pressedButton: {
+    transform: [{ translateX: 4 }, { translateY: 4 }],
+  },
+  buttonText: {
+    color: COLORS.ink,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  playIcon: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 7,
+    borderBottomWidth: 7,
+    borderLeftWidth: 11,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: COLORS.ink,
+    marginLeft: 2,
+  },
+  pauseIcon: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  pauseBar: {
+    width: 3.5,
+    height: 13,
+    borderRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagIcon: {
+    width: 15,
+    height: 16,
+    position: 'relative',
+  },
+  flagPole: {
+    position: 'absolute',
+    left: 1,
+    top: 1,
+    bottom: 1,
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagCloth: {
+    position: 'absolute',
+    left: 3,
+    top: 1.5,
+    width: 11,
+    height: 8,
+    borderTopRightRadius: 1,
+    borderBottomRightRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagNotch: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    borderTopWidth: 4,
+    borderBottomWidth: 4,
+    borderRightWidth: 3.5,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderRightColor: COLORS.white,
+  },
+  lapHistory: {
+    marginTop: 26,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+    paddingTop: 18,
+  },
+  sectionTitle: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+    marginBottom: 12,
+  },
+  emptyState: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    paddingVertical: 15,
+    textAlign: 'center',
+  },
+});`,
+`import { useEffect, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+const COLORS = {
+  background: '#FAF9F6',
+  ink: '#171715',
+  muted: '#77746D',
+  line: '#E8E4DA',
+  cream: '#FFF5D8',
+  yellow: '#FFD34E',
+  white: '#FFFFFF',
+};
+const MONO_FONT = Platform.select({
+  ios: 'ui-monospace',
+  web: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+  default: 'monospace',
+});
+const DIAL_SHADOW_OFFSET = 7;
+const BUTTON_SHADOW_OFFSET = 5;
+function clockNow() {
+  if (typeof performance !== 'undefined' && typeof performance.now === 'function') {
+    return performance.now();
+  }
+  return Date.now();
+}
+function formatTime(milliseconds) {
+  const safeMs = Number.isFinite(milliseconds) ? Math.max(0, Math.floor(milliseconds)) : 0;
+  const totalTenths = Math.floor(safeMs / 100);
+  const tenths = totalTenths % 10;
+  const totalSeconds = Math.floor(totalTenths / 10);
+  const seconds = totalSeconds % 60;
+  const minutes = Math.floor(totalSeconds / 60);
+  return \`\${String(minutes).padStart(2, '0')}:\${String(seconds).padStart(2, '0')}.\${tenths}\`;
+}
+function prependLapRecord(currentLaps, elapsedMs) {
+  const safeElapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  const previousLapElapsed = currentLaps[0]?.elapsedMs ?? 0;
+  return [
+    {
+      number: currentLaps.length + 1,
+      elapsedMs: safeElapsed,
+      splitMs: Math.max(0, safeElapsed - previousLapElapsed),
+    },
+    ...currentLaps,
+  ];
+}
+function getStopwatchStatus(isRunning, elapsedMs) {
+  if (isRunning) return 'RUNNING';
+  if (elapsedMs > 0) return 'PAUSED';
+  return 'READY';
+}
+function ButtonIcon({ name }) {
+  if (name === 'pause') {
+    return (
+      <View style={styles.pauseIcon}>
+        <View style={styles.pauseBar} />
+        <View style={styles.pauseBar} />
+      </View>
+    );
+  }
+  if (name === 'flag') {
+    return (
+      <View style={styles.flagIcon}>
+        <View style={styles.flagPole} />
+        <View style={styles.flagCloth}>
+          <View style={styles.flagNotch} />
+        </View>
+      </View>
+    );
+  }
+  return <View style={styles.playIcon} />;
+}
+function StopwatchButton({
+  label,
+  accessibilityLabel,
+  onPress,
+  variant = 'light',
+  icon,
+  style,
+}) {
+  return (
+    <View style={[styles.buttonFrame, style]}>
+      <View pointerEvents="none" style={styles.buttonShadow} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        hitSlop={4}
+        onPress={onPress}
+        style={({ pressed }) => [
+          styles.button,
+          variant === 'primary' ? styles.primaryButton : styles.lightButton,
+          pressed && styles.pressedButton,
+        ]}>
+        {icon && <ButtonIcon name={icon} />}
+        <Text style={styles.buttonText}>{label}</Text>
+      </Pressable>
+    </View>
+  );
+}
+export default function StopwatchScreen() {
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [isRunning, setIsRunning] = useState(false);
+  const [laps, setLaps] = useState([]);
+  const elapsedBaseRef = useRef(0);
+  const startedAtRef = useRef(0);
+  const runningRef = useRef(false);
+  const { width, height } = useWindowDimensions();
+  const dialSize = Math.round(
+    Math.min(300, Math.max(210, Math.min(width - 64, height * 0.36)))
+  );
+  const digitFontSize = Math.round(dialSize * 0.16);
+  const dialSectionMargin = height < 700 ? 20 : 28;
+  useEffect(() => {
+    if (!isRunning) return;
+    const intervalId = setInterval(() => {
+      if (!runningRef.current) return;
+      setElapsedMs(elapsedBaseRef.current + (clockNow() - startedAtRef.current));
+    }, 100);
+    return () => clearInterval(intervalId);
+  }, [isRunning]);
+  const getCurrentElapsed = () =>
+    runningRef.current
+      ? elapsedBaseRef.current + (clockNow() - startedAtRef.current)
+      : elapsedBaseRef.current;
+  const toggleRunning = () => {
+    if (runningRef.current) {
+      const currentElapsed = getCurrentElapsed();
+      runningRef.current = false;
+      elapsedBaseRef.current = currentElapsed;
+      setElapsedMs(currentElapsed);
+      setIsRunning(false);
+      return;
+    }
+    startedAtRef.current = clockNow();
+    runningRef.current = true;
+    setIsRunning(true);
+  };
+  const recordLap = () => {
+    const lapTime = getCurrentElapsed();
+    setLaps((currentLaps) => prependLapRecord(currentLaps, lapTime));
+    setElapsedMs(lapTime);
+  };
+  const reset = () => {
+    runningRef.current = false;
+    elapsedBaseRef.current = 0;
+    startedAtRef.current = 0;
+    setElapsedMs(0);
+    setIsRunning(false);
+    setLaps([]);
+  };
+  const formattedTime = formatTime(elapsedMs);
+  const status = getStopwatchStatus(isRunning, elapsedMs);
+  const startAccessibilityLabel = isRunning
+    ? 'Pause stopwatch'
+    : elapsedMs > 0
+      ? 'Resume stopwatch'
+      : 'Start stopwatch';
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <StatusBar style="dark" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={styles.eyebrow}>STOPWATCH</Text>
+          <Text style={styles.title}>Focus on Every Second</Text>
+          <Text style={styles.subtitle}>A simple timer for every moment.</Text>
+        </View>
+        <View
+          style={[
+            styles.timerSection,
+            { marginTop: dialSectionMargin, marginBottom: dialSectionMargin },
+          ]}>
+          <View
+            accessible
+            accessibilityLabel={\`Elapsed time \${formattedTime}, \${status.toLowerCase()}\`}
+            style={{
+              width: dialSize + DIAL_SHADOW_OFFSET,
+              height: dialSize + DIAL_SHADOW_OFFSET,
+              paddingRight: DIAL_SHADOW_OFFSET,
+              paddingBottom: DIAL_SHADOW_OFFSET,
+              position: 'relative',
+            }}>
+            <View
+              pointerEvents="none"
+              style={[
+                styles.timerShadow,
+                {
+                  width: dialSize,
+                  height: dialSize,
+                  borderRadius: dialSize / 2,
+                },
+              ]}
+            />
+            <View
+              style={[
+                styles.timerFace,
+                {
+                  width: dialSize,
+                  height: dialSize,
+                  borderRadius: dialSize / 2,
+                },
+              ]}>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                style={[styles.timerDigits, { fontSize: digitFontSize }]}>
+                {formattedTime}
+              </Text>
+              <Text style={styles.timerStatus}>{status}</Text>
+            </View>
+          </View>
+        </View>
+        <View style={styles.controls}>
+          <View style={styles.buttonRow}>
+            <StopwatchButton
+              label={isRunning ? 'Pause' : 'Start'}
+              accessibilityLabel={startAccessibilityLabel}
+              onPress={toggleRunning}
+              variant="primary"
+              icon={isRunning ? 'pause' : 'play'}
+              style={styles.rowButton}
+            />
+            <StopwatchButton
+              label="Lap"
+              accessibilityLabel={\`Record lap at \${formattedTime}\`}
+              onPress={recordLap}
+              icon="flag"
+              style={styles.rowButton}
+            />
+          </View>
+          <StopwatchButton
+            label="Reset"
+            accessibilityLabel="Reset stopwatch and clear lap history"
+            onPress={reset}
+            style={styles.resetButton}
+          />
+        </View>
+        <View style={styles.lapHistory}>
+          <Text style={styles.sectionTitle}>LAP HISTORY</Text>
+          {laps.length === 0 ? (
+            <Text style={styles.emptyState}>No laps recorded yet.</Text>
+          ) : (
+            <>
+              <View style={styles.lapLabels}>
+                <Text style={[styles.columnLabel, styles.lapNumberColumn]}>LAP</Text>
+                <Text style={[styles.columnLabel, styles.timeColumn]}>TIME</Text>
+                <Text style={[styles.columnLabel, styles.timeColumn]}>SPLIT</Text>
+              </View>
+              {laps.map((lap) => {
+                const totalText = formatTime(lap.elapsedMs);
+                const splitText = formatTime(lap.splitMs);
+                return (
+                  <View
+                    key={lap.number}
+                    accessible
+                    accessibilityLabel={\`Lap \${lap.number}, total time \${totalText}, split \${splitText}\`}
+                    style={styles.lapRow}>
+                    <Text style={[styles.lapNumber, styles.lapNumberColumn]}>
+                      {String(lap.number).padStart(2, '0')}
+                    </Text>
+                    <Text style={[styles.lapTime, styles.timeColumn]}>{totalText}</Text>
+                    <Text style={[styles.lapSplit, styles.timeColumn]}>+{splitText}</Text>
+                  </View>
+                );
+              })}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+  },
+  content: {
+    flexGrow: 1,
+    width: '100%',
+    maxWidth: 460,
+    alignSelf: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 28,
+  },
+  header: {
+    alignItems: 'center',
+  },
+  eyebrow: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 11,
+    fontWeight: '700',
+    letterSpacing: 1.8,
+    marginBottom: 8,
+  },
+  title: {
+    color: COLORS.ink,
+    fontSize: 30,
+    fontWeight: '800',
+    letterSpacing: -0.8,
+    lineHeight: 36,
+    textAlign: 'center',
+  },
+  subtitle: {
+    color: COLORS.muted,
+    fontSize: 14,
+    lineHeight: 20,
+    marginTop: 5,
+    textAlign: 'center',
+  },
+  timerSection: {
+    alignItems: 'center',
+  },
+  timerShadow: {
+    position: 'absolute',
+    top: DIAL_SHADOW_OFFSET,
+    left: DIAL_SHADOW_OFFSET,
+    backgroundColor: COLORS.ink,
+  },
+  timerFace: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    borderWidth: 3,
+    borderColor: COLORS.ink,
+    backgroundColor: COLORS.cream,
+  },
+  timerDigits: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontWeight: '800',
+    fontVariant: ['tabular-nums'],
+    letterSpacing: -1.5,
+    ...Platform.select({
+      android: { includeFontPadding: false },
+      default: {},
+    }),
+  },
+  timerStatus: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.6,
+    marginTop: 9,
+  },
+  controls: {
+    alignItems: 'center',
+    gap: 14,
+  },
+  buttonRow: {
+    flexDirection: 'row',
+    alignSelf: 'stretch',
+    gap: 14,
+  },
+  rowButton: {
+    flex: 1,
+  },
+  resetButton: {
+    width: '49%',
+    minWidth: 144,
+  },
+  buttonFrame: {
+    position: 'relative',
+    paddingRight: BUTTON_SHADOW_OFFSET,
+    paddingBottom: BUTTON_SHADOW_OFFSET,
+  },
+  buttonShadow: {
+    position: 'absolute',
+    top: BUTTON_SHADOW_OFFSET,
+    left: BUTTON_SHADOW_OFFSET,
+    right: 0,
+    bottom: 0,
+    borderRadius: 999,
+    backgroundColor: COLORS.ink,
+  },
+  button: {
+    height: 58,
+    borderWidth: 2.5,
+    borderColor: COLORS.ink,
+    borderRadius: 999,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 8,
+    paddingHorizontal: 16,
+  },
+  primaryButton: {
+    backgroundColor: COLORS.yellow,
+  },
+  lightButton: {
+    backgroundColor: COLORS.white,
+  },
+  pressedButton: {
+    transform: [{ translateX: 4 }, { translateY: 4 }],
+  },
+  buttonText: {
+    color: COLORS.ink,
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  playIcon: {
+    width: 0,
+    height: 0,
+    borderTopWidth: 7,
+    borderBottomWidth: 7,
+    borderLeftWidth: 11,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderLeftColor: COLORS.ink,
+    marginLeft: 2,
+  },
+  pauseIcon: {
+    flexDirection: 'row',
+    gap: 3,
+  },
+  pauseBar: {
+    width: 3.5,
+    height: 13,
+    borderRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagIcon: {
+    width: 15,
+    height: 16,
+    position: 'relative',
+  },
+  flagPole: {
+    position: 'absolute',
+    left: 1,
+    top: 1,
+    bottom: 1,
+    width: 2,
+    borderRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagCloth: {
+    position: 'absolute',
+    left: 3,
+    top: 1.5,
+    width: 11,
+    height: 8,
+    borderTopRightRadius: 1,
+    borderBottomRightRadius: 1,
+    backgroundColor: COLORS.ink,
+  },
+  flagNotch: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    width: 0,
+    height: 0,
+    borderTopWidth: 4,
+    borderBottomWidth: 4,
+    borderRightWidth: 3.5,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent',
+    borderRightColor: COLORS.white,
+  },
+  lapHistory: {
+    marginTop: 26,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.line,
+    paddingTop: 18,
+  },
+  sectionTitle: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.5,
+    marginBottom: 12,
+  },
+  emptyState: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    paddingVertical: 15,
+    textAlign: 'center',
+  },
+  lapLabels: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.line,
+    paddingBottom: 8,
+  },
+  columnLabel: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 1,
+  },
+  lapNumberColumn: {
+    flex: 0.7,
+    textAlign: 'left',
+  },
+  timeColumn: {
+    flex: 1,
+    textAlign: 'right',
+  },
+  lapRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.line,
+    minHeight: 48,
+  },
+  lapNumber: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  lapTime: {
+    color: COLORS.ink,
+    fontFamily: MONO_FONT,
+    fontSize: 15,
+    fontVariant: ['tabular-nums'],
+  },
+  lapSplit: {
+    color: COLORS.muted,
+    fontFamily: MONO_FONT,
+    fontSize: 14,
+    fontVariant: ['tabular-nums'],
+  },
+});`,
       ];
       let active = 0;
       const code = document.getElementById('s14-code');
       const setTab = (i: number) => {
         active = i;
-        if (code) code.textContent = snippets[i];
+        if (code) {
+          code.textContent = snippets[i];
+          code.scrollTop = 0;
+        }
         document.querySelectorAll<HTMLElement>('.s14-tab').forEach((b) => {
           b.className = Number(b.dataset.tab) === i ? 'btn btn-yellow s14-tab' : 'btn s14-tab';
         });
