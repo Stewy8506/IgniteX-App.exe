@@ -244,7 +244,7 @@ POST /v1/rides/book { pickup, drop, surgeId }
     },
   },
 
-  // BUILDING BLOCK 01: CLIENT, SERVER & API (Customer, Waiter & Kitchen)
+  // BUILDING BLOCK 01: CLIENT, SERVER & API (Customer, Waiter & Kitchen — Clean Stateful Lifecycle)
   {
     id: 'bb-client-server-api',
     actIndex: 2,
@@ -272,15 +272,15 @@ POST /v1/rides/book { pickup, drop, surgeId }
           <div class="stat-row">
             <div class="stat-card">
               <div class="stat-k">Customer = Client</div>
-              <div class="stat-v" style="font-size:1.12rem;">Phone / Browser UI</div>
+              <div id="bb1-cust" class="stat-v" style="font-size:1.08rem;">Ordering Biryani...</div>
             </div>
             <div class="stat-card">
               <div class="stat-k">Waiter = API</div>
-              <div id="bb1-status" class="stat-v" style="font-size:1.12rem;">Takes order &amp; brings JSON</div>
+              <div id="bb1-status" class="stat-v" style="font-size:1.08rem;">Carrying Request →</div>
             </div>
             <div class="stat-card">
               <div class="stat-k">Kitchen = Server + DB</div>
-              <div class="stat-v" style="font-size:1.12rem;">Protected behind wall</div>
+              <div id="bb1-kit" class="stat-v" style="font-size:1.08rem;">Protected behind door</div>
             </div>
           </div>
         </div>
@@ -297,25 +297,34 @@ POST /v1/rides/book { pickup, drop, surgeId }
       canvas.height = canvas.clientHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      let mode: 'idle' | 'waiter' | 'breach' = 'waiter';
+      let mode: 'waiter' | 'breach' = 'waiter';
       let tick = 0;
       let rafId = 0;
+      const WAITER_CYCLE = 250; // 0..65 walk to kitchen, 65..135 chef cooks, 135..200 walk back, 200..250 served pause
+      const BREACH_CYCLE = 150; // 0..55 walk to door, 55..95 bonk + 403, 95..150 walk back
+
+      const setTxt = (id: string, txt: string, color?: string) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = txt;
+        if (color) el.style.color = color;
+      };
 
       const trigger = (m: 'waiter' | 'breach') => {
         mode = m;
         tick = 0;
-        const st = document.getElementById('bb1-status');
-        if (st) {
-          st.textContent = m === 'waiter' ? 'POST /order → 200 OK ✓' : '403 FORBIDDEN · Blocked!';
-          st.style.color = m === 'waiter' ? '#138a7f' : '#d6286e';
-        }
+        const b1 = document.getElementById('bb1-order');
+        const b2 = document.getElementById('bb1-rush');
+        if (b1) b1.className = m === 'waiter' ? 'btn btn-yellow' : 'btn';
+        if (b2) b2.className = m === 'breach' ? 'btn btn-rose' : 'btn';
       };
 
       document.getElementById('bb1-order')?.addEventListener('click', () => trigger('waiter'));
       document.getElementById('bb1-rush')?.addEventListener('click', () => trigger('breach'));
       (this as unknown as { _trig?: (m: 'waiter' | 'breach') => void })._trig = trigger;
+      trigger('waiter');
 
-      const box = (x: number, y: number, bw: number, bh: number, title: string, sub: string, bg: string) => {
+      const drawZone = (x: number, y: number, bw: number, bh: number, title: string, sub: string, bg: string) => {
         ctx.fillStyle = '#141413';
         ctx.beginPath();
         ctx.roundRect(x + 4, y + 4, bw, bh, 16);
@@ -331,127 +340,214 @@ POST /v1/rides/book { pickup, drop, surgeId }
         ctx.fillStyle = '#141413';
         ctx.font = '700 14px "Zimula", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(title, x + bw / 2, y + bh / 2 - 4);
+        ctx.fillText(title, x + bw / 2, y + 32);
         ctx.fillStyle = '#4E4A44';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(sub, x + bw / 2, y + 50);
+        ctx.textAlign = 'left';
+      };
+
+      const drawBubble = (x: number, y: number, text: string, bg: string, border = '#141413', textColor = '#141413') => {
         ctx.font = '700 10.5px "JetBrains Mono", monospace';
-        ctx.fillText(sub, x + bw / 2, y + bh / 2 + 16);
+        const tw = Math.max(110, ctx.measureText(text).width + 24);
+        ctx.fillStyle = bg;
+        ctx.strokeStyle = border;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x - tw / 2, y - 16, tw, 30, 10);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = textColor;
+        ctx.textAlign = 'center';
+        ctx.fillText(text, x, y + 3);
         ctx.textAlign = 'left';
       };
 
       const draw = () => {
-        tick = (tick + 1) % 190;
+        tick += 1;
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         ctx.clearRect(0, 0, w, h);
 
-        const cy = h / 2;
-        const custX = 34;
-        const kitX = w - 226;
-        const wallX = kitX - 36;
+        const cy = h * 0.54;
+        const custX = 32;
+        const custW = 196;
+        const kitW = 212;
+        const kitX = w - kitW - 32;
+        const wallX = kitX - 40;
 
-        // Kitchen security wall
-        ctx.strokeStyle = mode === 'breach' ? '#F05D9B' : 'rgba(20,20,19,0.28)';
-        ctx.lineWidth = mode === 'breach' ? 3 : 2;
+        // Security wall + pass-through window
+        ctx.strokeStyle = mode === 'breach' ? '#F05D9B' : '#141413';
+        ctx.lineWidth = mode === 'breach' ? 3 : 2.2;
         ctx.setLineDash([7, 5]);
         ctx.beginPath();
-        ctx.moveTo(wallX, 26);
-        ctx.lineTo(wallX, h - 26);
+        ctx.moveTo(wallX, 34);
+        ctx.lineTo(wallX, h - 22);
         ctx.stroke();
         ctx.setLineDash([]);
 
-        ctx.fillStyle = mode === 'breach' ? '#d6286e' : '#847E75';
-        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillStyle = mode === 'breach' ? '#FDEBF3' : '#FFFFFF';
+        ctx.strokeStyle = mode === 'breach' ? '#F05D9B' : '#141413';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(wallX - 66, 12, 132, 22, 8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = mode === 'breach' ? '#d6286e' : '#141413';
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('STAFF / API ONLY', wallX, 20);
-        ctx.textAlign = 'left';
+        ctx.fillText('🔒 STAFF / API ONLY', wallX, 26);
 
         // Floor path
         ctx.strokeStyle = 'rgba(20,20,19,0.16)';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.moveTo(custX + 190, cy);
+        ctx.moveTo(custX + custW, cy);
         ctx.lineTo(kitX, cy);
         ctx.stroke();
 
-        box(custX, cy - 58, 190, 116, '📱 Customer Table', 'CLIENT (Phone App)', '#FEF6D8');
-        box(kitX, cy - 58, 192, 116, '🍳 Kitchen', 'SERVER + DATABASE', '#EEF2FF');
+        const isServed = mode === 'waiter' && (tick % WAITER_CYCLE) >= 200;
+        const isCooking = mode === 'waiter' && (tick % WAITER_CYCLE) >= 65 && (tick % WAITER_CYCLE) < 135;
+
+        drawZone(custX, cy - 68, custW, 136, '📱 Customer Table', 'CLIENT (Phone App)', isServed ? '#E3F7F4' : '#FEF6D8');
+        drawZone(kitX, cy - 68, kitW, 136, '🍳 Kitchen', 'SERVER + DATABASE', isCooking ? '#FEF6D8' : '#EEF2FF');
+
+        // Inside Customer Table
+        ctx.textAlign = 'center';
+        if (isServed) {
+          ctx.font = '26px sans-serif';
+          ctx.fillText('🍛', custX + custW / 2, cy + 28);
+          ctx.fillStyle = '#138a7f';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText('✓ Dish served!', custX + custW / 2, cy + 52);
+        } else {
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.fillText(mode === 'waiter' ? 'Waiting at table...' : 'Leaving table!', custX + custW / 2, cy + 32);
+        }
+
+        // Inside Kitchen: Chef cooking bar
+        if (isCooking) {
+          const cookPct = ((tick % WAITER_CYCLE) - 65) / 70;
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText('🔥 Chef querying DB & cooking', kitX + kitW / 2, cy + 16);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(kitX + 22, cy + 26, kitW - 44, 16, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#1BA89B';
+          ctx.beginPath();
+          ctx.roundRect(kitX + 24, cy + 28, Math.max(8, (kitW - 48) * cookPct), 12, 6);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText('DB safe behind door', kitX + kitW / 2, cy + 32);
+        }
 
         if (mode === 'waiter') {
-          const p = tick / 190;
-          const startX = custX + 215;
-          const endX = kitX - 25;
+          const t = tick % WAITER_CYCLE;
+          const startX = custX + custW + 26;
+          const endX = wallX - 18;
           let wx = startX;
-          let label = '📝 POST /order { biryani }';
-          let pillBg = '#F7C948';
+          let bg = '#F7C948';
+          let bubble = '';
 
-          if (p < 0.36) {
-            wx = startX + (p / 0.36) * (endX - startX);
-          } else if (p < 0.62) {
+          if (t < 65) {
+            wx = startX + (t / 65) * (endX - startX);
+            bg = '#F7C948';
+            bubble = '📝 POST /order { biryani }';
+            setTxt('bb1-cust', 'Sent order to Waiter', '#141413');
+            setTxt('bb1-status', 'POST /order → Kitchen', '#141413');
+            setTxt('bb1-kit', 'Waiting for ticket', '#4E4A44');
+          } else if (t < 135) {
             wx = endX;
-            label = '🔥 Chef cooking...';
-            pillBg = '#8FA8FF';
+            bg = '#8FA8FF';
+            bubble = '⏳ Waiting at pass-through...';
+            setTxt('bb1-cust', 'Relaxing at table', '#141413');
+            setTxt('bb1-status', 'Order handed to Chef', '#141413');
+            setTxt('bb1-kit', '🔥 Cooking Biryani...', '#138a7f');
+          } else if (t < 200) {
+            wx = endX - ((t - 135) / 65) * (endX - startX);
+            bg = '#1BA89B';
+            bubble = '🍛 200 OK · Hot Biryani!';
+            setTxt('bb1-cust', 'Food incoming!', '#138a7f');
+            setTxt('bb1-status', '200 OK → Bringing JSON', '#138a7f');
+            setTxt('bb1-kit', 'Plated & handed off ✓', '#138a7f');
           } else {
-            const ret = (p - 0.62) / 0.38;
-            wx = endX - ret * (endX - startX);
-            label = '🍛 200 OK · Hot Biryani!';
-            pillBg = '#1BA89B';
+            wx = startX;
+            bg = '#1BA89B';
+            bubble = '✓ Served at table!';
+            setTxt('bb1-cust', 'Eating Biryani ✓', '#138a7f');
+            setTxt('bb1-status', 'Ready for next order', '#138a7f');
+            setTxt('bb1-kit', 'Protected behind door', '#141413');
           }
 
-          ctx.fillStyle = pillBg;
+          // Waiter Avatar
+          ctx.fillStyle = bg;
           ctx.strokeStyle = '#141413';
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.arc(wx, cy, 24, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = pillBg === '#1BA89B' ? '#FFFFFF' : '#141413';
-          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillStyle = bg === '#1BA89B' ? '#FFFFFF' : '#141413';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
           ctx.fillText('API', wx, cy + 4);
-
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#141413';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          ctx.roundRect(wx - 92, cy - 64, 184, 28, 9);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#141413';
-          ctx.font = '700 10.5px "JetBrains Mono", monospace';
-          ctx.fillText(label, wx, cy - 46);
-          ctx.textAlign = 'left';
-        } else if (mode === 'breach') {
-          const p = (tick % 110) / 110;
-          const startX = custX + 215;
+          drawBubble(wx, cy - 48, bubble, '#FFFFFF');
+        } else {
+          const t = tick % BREACH_CYCLE;
+          const startX = custX + custW + 24;
           const hitX = wallX - 24;
-          const cxPos = p < 0.48 ? startX + (p / 0.48) * (hitX - startX) : hitX - ((p - 0.48) / 0.52) * 90;
+          let ux = startX;
+          let hit = false;
+
+          if (t < 55) {
+            ux = startX + (t / 55) * (hitX - startX);
+            setTxt('bb1-cust', 'Walking into Kitchen!', '#d6286e');
+            setTxt('bb1-status', 'Bypassed Waiter (API)', '#d6286e');
+            setTxt('bb1-kit', 'Locking door...', '#d6286e');
+          } else if (t < 95) {
+            const shake = Math.sin((t - 55) * 1.1) * 4;
+            ux = hitX - 4 + shake;
+            hit = true;
+            setTxt('bb1-cust', 'Bounced off door!', '#d6286e');
+            setTxt('bb1-status', '403 FORBIDDEN ✕', '#d6286e');
+            setTxt('bb1-kit', 'DB Safe (Blocked)', '#138a7f');
+          } else {
+            ux = hitX - ((t - 95) / 55) * (hitX - startX);
+          }
+
+          if (hit) {
+            ctx.strokeStyle = '#F05D9B';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(wallX, cy, 26 + ((t - 55) % 14), 0, Math.PI * 2);
+            ctx.stroke();
+          }
 
           ctx.fillStyle = '#F05D9B';
           ctx.strokeStyle = '#141413';
           ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.arc(cxPos, cy, 22, 0, Math.PI * 2);
+          ctx.arc(ux, cy, 22, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#FFFFFF';
-          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('USER', cxPos, cy + 4);
+          ctx.fillText('USER', ux, cy + 4);
 
-          if (p >= 0.44) {
-            ctx.fillStyle = '#FDEBF3';
-            ctx.strokeStyle = '#F05D9B';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(wallX - 110, cy - 68, 220, 30, 10);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#d6286e';
-            ctx.font = '700 11px "JetBrains Mono", monospace';
-            ctx.fillText('✕ 403 FORBIDDEN · NO DB ACCESS', wallX, cy - 49);
+          if (t >= 52 && t < 115) {
+            drawBubble(wallX - 20, cy - 54, '✕ 403 FORBIDDEN · NO DIRECT DB ACCESS', '#FDEBF3', '#F05D9B', '#d6286e');
           }
-          ctx.textAlign = 'left';
         }
+        ctx.textAlign = 'left';
 
         rafId = requestAnimationFrame(draw);
       };
@@ -466,7 +562,7 @@ POST /v1/rides/book { pickup, drop, surgeId }
     },
   },
 
-  // BUILDING BLOCK 02: LOAD BALANCER (The Restaurant Host)
+  // BUILDING BLOCK 02: LOAD BALANCER (The Restaurant Host — Real Seat Capacity + Real 503 Drops)
   {
     id: 'bb-load-balancer',
     actIndex: 2,
@@ -481,11 +577,12 @@ POST /v1/rides/book { pickup, drop, surgeId }
             <div>
               <div class="kicker">BUILDING BLOCK 02 · LOAD BALANCER</div>
               <h2 class="title">The <span class="hl-yellow">Restaurant Host</span>.</h2>
-              <p class="subtitle">Without a host, everyone crowds Server 1 until it melts. A <strong>Load Balancer</strong> fans traffic evenly across servers.</p>
+              <p class="subtitle">Each server only has <strong>4 seats</strong>. Without a host, everyone piles onto Server A and gets dropped (503) while B &amp; C sit empty.</p>
             </div>
             <div class="row">
               <button id="bb2-no" class="btn btn-rose">❌ No Host</button>
-              <button id="bb2-yes" class="btn">✅ With Load Balancer</button>
+              <button id="bb2-yes" class="btn">✅ With Host (LB)</button>
+              <button id="bb2-rush" class="btn btn-yellow">👥 Rush (+6)</button>
             </div>
           </div>
 
@@ -493,16 +590,16 @@ POST /v1/rides/book { pickup, drop, surgeId }
 
           <div class="stat-row">
             <div class="stat-card">
-              <div class="stat-k">Server A Load</div>
-              <div id="bb2-sa" class="stat-v" style="color:#d6286e;">100% 🔥</div>
+              <div class="stat-k">Seated Right Now</div>
+              <div id="bb2-seats" class="stat-v">A: 0/4 · B: 0/4 · C: 0/4</div>
             </div>
             <div class="stat-card">
-              <div class="stat-k">Server B &amp; C Load</div>
-              <div id="bb2-sbc" class="stat-v">0% (Idle!)</div>
+              <div class="stat-k">Served Successfully</div>
+              <div id="bb2-served" class="stat-v" style="color:#138a7f;">0</div>
             </div>
             <div class="stat-card">
-              <div class="stat-k">Result</div>
-              <div id="bb2-res" class="stat-v" style="color:#d6286e;">503 Crashes</div>
+              <div class="stat-k">Dropped (503 Full)</div>
+              <div id="bb2-dropped" class="stat-v" style="color:#d6286e;">0</div>
             </div>
           </div>
         </div>
@@ -519,60 +616,138 @@ POST /v1/rides/book { pickup, drop, surgeId }
       canvas.height = canvas.clientHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      let balanced = false;
-      let rafId = 0;
-      let tick = 0;
-      let rr = 0;
+      const MAX_SEATS = 4;
+      const SERVICE_FRAMES = 175;
 
-      type Guest = { p: number; target: number; color: string };
-      let guests: Guest[] = [];
-      const colors = ['#F7C948', '#8FA8FF', '#1BA89B', '#F05D9B'];
+      type WalkingGuest = { id: number; p: number; target: number; color: string };
+      type Seat = { id: number; timer: number; color: string };
+      type Bouncer = { x: number; y: number; vx: number; vy: number; life: number };
+
+      let balanced = false;
+      let nextGuestId = 1;
+      let walking: WalkingGuest[] = [];
+      let servers: Seat[][] = [[], [], []];
+      let bouncers: Bouncer[] = [];
+      let served = 0;
+      let dropped = 0;
+      let spawnCooldown = 0;
+      let pendingRush = 0;
+      let rafId = 0;
+      const colors = ['#F7C948', '#8FA8FF', '#1BA89B', '#FF9F68'];
+
+      const syncStats = () => {
+        const sEl = document.getElementById('bb2-seats');
+        const okEl = document.getElementById('bb2-served');
+        const drEl = document.getElementById('bb2-dropped');
+        if (sEl) sEl.textContent = `A: ${servers[0].length}/4 · B: ${servers[1].length}/4 · C: ${servers[2].length}/4`;
+        if (okEl) okEl.textContent = String(served);
+        if (drEl) {
+          drEl.textContent = String(dropped);
+          drEl.style.color = dropped > 0 ? '#d6286e' : '#138a7f';
+        }
+      };
+
+      const spawnGuest = () => {
+        let target = 0;
+        if (balanced) {
+          // Pick server with fewest (seated + walking to it)
+          const loads = [0, 1, 2].map(
+            (i) => servers[i].length + walking.filter((g) => g.target === i).length
+          );
+          target = loads.indexOf(Math.min(...loads));
+        }
+        const id = nextGuestId++;
+        walking.push({ id, p: 0, target, color: colors[id % colors.length] });
+      };
 
       const setMode = (b: boolean) => {
         balanced = b;
-        guests = [];
+        walking = [];
+        servers = [[], [], []];
+        bouncers = [];
+        served = 0;
+        dropped = 0;
+        pendingRush = 5;
+        spawnCooldown = 4;
         const bNo = document.getElementById('bb2-no');
         const bYes = document.getElementById('bb2-yes');
-        const sa = document.getElementById('bb2-sa');
-        const sbc = document.getElementById('bb2-sbc');
-        const res = document.getElementById('bb2-res');
         if (bNo) bNo.className = !b ? 'btn btn-rose' : 'btn';
         if (bYes) bYes.className = b ? 'btn btn-teal' : 'btn';
-        if (sa) { sa.textContent = b ? '34% ✓' : '100% 🔥'; sa.style.color = b ? '#138a7f' : '#d6286e'; }
-        if (sbc) { sbc.textContent = b ? '33% / 33% ✓' : '0% (Idle!)'; sbc.style.color = b ? '#138a7f' : '#141413'; }
-        if (res) { res.textContent = b ? 'Smooth & Fast ✓' : '503 Crashes'; res.style.color = b ? '#138a7f' : '#d6286e'; }
+        syncStats();
       };
 
       document.getElementById('bb2-no')?.addEventListener('click', () => setMode(false));
       document.getElementById('bb2-yes')?.addEventListener('click', () => setMode(true));
+      document.getElementById('bb2-rush')?.addEventListener('click', () => {
+        pendingRush += 6;
+      });
       (this as unknown as { _set?: (b: boolean) => void })._set = setMode;
       setMode(false);
 
       const draw = () => {
-        tick += 1;
-        if (tick % 16 === 0) {
-          const target = balanced ? rr % 3 : 0;
-          rr += 1;
-          guests.push({ p: 0, target, color: colors[rr % colors.length] });
-        }
-        guests.forEach((g) => { g.p += 0.014; });
-        guests = guests.filter((g) => g.p <= 1);
-
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         ctx.clearRect(0, 0, w, h);
 
-        const doorX = 92;
-        const hostX = w * 0.44;
-        const srvX = w - 210;
+        const doorX = 96;
+        const hostX = w * 0.41;
+        const srvX = w - 252;
+        const srvW = 224;
         const midY = h / 2;
-        const srvYs = [h * 0.22, h * 0.5, h * 0.78];
+        const srvYs = [h * 0.21, h * 0.5, h * 0.79];
 
-        // Wires
+        // Steady trickle + rush bursts
+        spawnCooldown -= 1;
+        if (pendingRush > 0 && spawnCooldown <= 0) {
+          spawnGuest();
+          pendingRush -= 1;
+          spawnCooldown = 14;
+        } else if (spawnCooldown <= 0) {
+          spawnGuest();
+          spawnCooldown = 34;
+        }
+
+        // Advance seated guests
+        servers.forEach((seats) => {
+          for (let i = seats.length - 1; i >= 0; i -= 1) {
+            seats[i].timer += 1;
+            if (seats[i].timer >= SERVICE_FRAMES) {
+              seats.splice(i, 1);
+              served += 1;
+            }
+          }
+        });
+
+        // Advance walking guests
+        for (let i = walking.length - 1; i >= 0; i -= 1) {
+          const g = walking[i];
+          g.p += 0.017;
+          if (g.p >= 1) {
+            if (servers[g.target].length < MAX_SEATS) {
+              servers[g.target].push({ id: g.id, timer: 0, color: g.color });
+            } else {
+              dropped += 1;
+              bouncers.push({ x: srvX - 8, y: srvYs[g.target], vx: -1.6, vy: -1.1, life: 48 });
+            }
+            walking.splice(i, 1);
+          }
+        }
+
+        // Advance bounced 503 drops
+        for (let i = bouncers.length - 1; i >= 0; i -= 1) {
+          bouncers[i].x += bouncers[i].vx;
+          bouncers[i].y += bouncers[i].vy;
+          bouncers[i].life -= 1;
+          if (bouncers[i].life <= 0) bouncers.splice(i, 1);
+        }
+
+        syncStats();
+
+        // Paths
         ctx.strokeStyle = 'rgba(20,20,19,0.2)';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.moveTo(doorX + 66, midY);
+        ctx.moveTo(doorX + 64, midY);
         ctx.lineTo(hostX, midY);
         srvYs.forEach((sy, idx) => {
           if (balanced || idx === 0) {
@@ -582,45 +757,45 @@ POST /v1/rides/book { pickup, drop, surgeId }
         });
         ctx.stroke();
 
-        // Entrance box
+        // Entrance
         ctx.fillStyle = '#FEF6D8';
         ctx.strokeStyle = '#141413';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(26, midY - 40, 132, 80, 14);
+        ctx.roundRect(28, midY - 40, 134, 80, 14);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#141413';
-        ctx.font = '700 12px "Zimula", sans-serif';
+        ctx.font = '700 12.5px "Zimula", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('🚪 Incoming', 92, midY - 4);
-        ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillText('10k req / sec', 92, midY + 14);
+        ctx.fillText('🚪 Incoming', 95, midY - 4);
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillText('Live requests', 95, midY + 14);
 
-        // Host / Load Balancer Node
+        // Host / LB box
         if (balanced) {
           ctx.fillStyle = '#141413';
           ctx.beginPath();
-          ctx.roundRect(hostX - 67, midY - 37, 140, 74, 14);
+          ctx.roundRect(hostX - 66, midY - 37, 138, 74, 14);
           ctx.fill();
           ctx.fillStyle = '#F7C948';
           ctx.strokeStyle = '#141413';
           ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.roundRect(hostX - 70, midY - 40, 140, 74, 14);
+          ctx.roundRect(hostX - 69, midY - 40, 138, 74, 14);
           ctx.fill();
           ctx.stroke();
           ctx.fillStyle = '#141413';
           ctx.font = '700 12.5px "Zimula", sans-serif';
           ctx.fillText('🧭 Host (LB)', hostX, midY - 5);
-          ctx.font = '700 9.5px "JetBrains Mono", monospace';
-          ctx.fillText('Round-Robin', hostX, midY + 13);
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.fillText('Least-Busy Route', hostX, midY + 13);
         } else {
           ctx.strokeStyle = '#F05D9B';
           ctx.lineWidth = 2;
           ctx.setLineDash([5, 4]);
           ctx.beginPath();
-          ctx.roundRect(hostX - 62, midY - 28, 124, 56, 12);
+          ctx.roundRect(hostX - 58, midY - 26, 116, 52, 12);
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.fillStyle = '#d6286e';
@@ -628,69 +803,97 @@ POST /v1/rides/book { pickup, drop, surgeId }
           ctx.fillText('NO HOST', hostX, midY + 4);
         }
 
-        // Moving Guests
-        guests.forEach((g) => {
+        // Walking Guests
+        walking.forEach((g) => {
           let gx: number;
           let gy: number;
-          if (g.p < 0.45) {
-            const sub = g.p / 0.45;
-            gx = (doorX + 66) + sub * (hostX - (doorX + 66));
+          if (g.p < 0.42) {
+            const sub = g.p / 0.42;
+            gx = doorX + 64 + sub * (hostX - (doorX + 64));
             gy = midY;
           } else {
-            const sub = (g.p - 0.45) / 0.55;
+            const sub = (g.p - 0.42) / 0.58;
             gx = hostX + sub * (srvX - hostX);
             gy = midY + sub * (srvYs[g.target] - midY);
           }
-          ctx.fillStyle = !balanced ? '#F05D9B' : g.color;
+          ctx.fillStyle = g.color;
           ctx.strokeStyle = '#141413';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(gx, gy, 7.5, 0, Math.PI * 2);
+          ctx.arc(gx, gy, 8.5, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         });
 
-        // 3 Server Tables with Live Load Bars
+        // Bounced 503 tags
+        bouncers.forEach((b) => {
+          ctx.globalAlpha = Math.max(0, b.life / 48);
+          ctx.fillStyle = '#F05D9B';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.roundRect(b.x - 42, b.y - 12, 84, 22, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('✕ 503 FULL', b.x, b.y + 3);
+          ctx.globalAlpha = 1;
+        });
+
+        // 3 Servers with 4 real visible seat slots each
         ['Server A', 'Server B', 'Server C'].forEach((name, idx) => {
           const sy = srvYs[idx];
-          const hot = !balanced && idx === 0;
-          const idle = !balanced && idx > 0;
-          const loadPct = hot ? 1 : idle ? 0.04 : 0.34;
-          const bg = hot ? '#FDEBF3' : idle ? '#FAF8F4' : '#E3F7F4';
+          const seats = servers[idx];
+          const full = seats.length >= MAX_SEATS;
+          const idle = seats.length === 0;
+          const bg = full ? '#FDEBF3' : idle ? '#FAF8F4' : '#E3F7F4';
 
           ctx.fillStyle = '#141413';
           ctx.beginPath();
-          ctx.roundRect(srvX + 3, sy - 31, 180, 62, 12);
+          ctx.roundRect(srvX + 3, sy - 33, srvW, 66, 12);
           ctx.fill();
           ctx.fillStyle = bg;
-          ctx.strokeStyle = '#141413';
+          ctx.strokeStyle = full ? '#F05D9B' : '#141413';
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.roundRect(srvX, sy - 34, 180, 62, 12);
+          ctx.roundRect(srvX, sy - 36, srvW, 66, 12);
           ctx.fill();
           ctx.stroke();
 
           ctx.fillStyle = '#141413';
-          ctx.font = '700 12px "JetBrains Mono", monospace';
+          ctx.font = '700 11.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'left';
-          ctx.fillText(hot ? `${name} 🔥` : name, srvX + 12, sy - 11);
-          ctx.fillStyle = hot ? '#d6286e' : '#4E4A44';
+          ctx.fillText(full ? `${name} 🔥` : name, srvX + 12, sy - 14);
+          ctx.fillStyle = full ? '#d6286e' : '#4E4A44';
           ctx.font = '700 10px "JetBrains Mono", monospace';
           ctx.textAlign = 'right';
-          ctx.fillText(hot ? '100%' : idle ? '0%' : '34%', srvX + 168, sy - 11);
+          ctx.fillText(`${seats.length}/${MAX_SEATS} seats`, srvX + srvW - 12, sy - 14);
 
-          ctx.fillStyle = '#FFFFFF';
-          ctx.strokeStyle = '#141413';
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.roundRect(srvX + 12, sy + 2, 156, 14, 6);
-          ctx.fill();
-          ctx.stroke();
-
-          ctx.fillStyle = hot ? '#F05D9B' : '#1BA89B';
-          ctx.beginPath();
-          ctx.roundRect(srvX + 13.5, sy + 3.5, Math.max(4, 153 * loadPct), 11, 5);
-          ctx.fill();
+          // 4 physical seats
+          for (let s = 0; s < MAX_SEATS; s += 1) {
+            const slotX = srvX + 12 + s * 51;
+            const seat = seats[s];
+            ctx.fillStyle = seat ? seat.color : '#FFFFFF';
+            ctx.strokeStyle = seat ? '#141413' : 'rgba(20,20,19,0.22)';
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.roundRect(slotX, sy - 4, 44, 24, 7);
+            ctx.fill();
+            ctx.stroke();
+            if (seat) {
+              const pct = Math.min(1, seat.timer / SERVICE_FRAMES);
+              ctx.fillStyle = 'rgba(20,20,19,0.18)';
+              ctx.beginPath();
+              ctx.roundRect(slotX + 2, sy + 14, 40 * pct, 4, 2);
+              ctx.fill();
+              ctx.fillStyle = '#141413';
+              ctx.font = '700 8.5px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`#${seat.id}`, slotX + 22, sy + 10);
+            }
+          }
           ctx.textAlign = 'left';
         });
 
@@ -707,7 +910,7 @@ POST /v1/rides/book { pickup, drop, surgeId }
     },
   },
 
-  // BUILDING BLOCK 03: CACHING (Desk Notebook vs. Walking to the Library)
+  // BUILDING BLOCK 03: CACHING (Desk Notebook vs. Walking to the Library — Sticky Note + Hit/Miss Counters)
   {
     id: 'bb-caching',
     actIndex: 2,
@@ -722,11 +925,11 @@ POST /v1/rides/book { pickup, drop, surgeId }
             <div>
               <div class="kicker">BUILDING BLOCK 03 · CACHING (RAM VS. DISK)</div>
               <h2 class="title"><span class="hl-rose">Desk Notebook</span> vs. City Library.</h2>
-              <p class="subtitle">1st request walks to the Disk DB (<strong>15 ms</strong>) and jots the answer in RAM. Every repeat request reads the desk notebook in <strong>0.1 ms</strong>.</p>
+              <p class="subtitle">1st request walks to the Disk DB (<strong>15 ms</strong>) and sticks a note on your Desk (RAM). Repeat requests read the note in <strong>0.1 ms</strong>.</p>
             </div>
             <div class="row">
               <button id="bb3-ask" class="btn btn-yellow">🔍 Ask "Top 10 Places"</button>
-              <button id="bb3-clear" class="btn">↺ Clear Cache</button>
+              <button id="bb3-clear" class="btn">↺ Clear Notebook</button>
             </div>
           </div>
 
@@ -738,12 +941,12 @@ POST /v1/rides/book { pickup, drop, surgeId }
               <div id="bb3-type" class="stat-v">Press Ask →</div>
             </div>
             <div class="stat-card">
-              <div class="stat-k">Response Time</div>
-              <div id="bb3-ms" class="stat-v">—</div>
+              <div class="stat-k">Cache Misses (15 ms)</div>
+              <div id="bb3-misses" class="stat-v" style="color:#d6286e;">0</div>
             </div>
             <div class="stat-card">
-              <div class="stat-k">Speedup</div>
-              <div id="bb3-spd" class="stat-v">150× faster in RAM</div>
+              <div class="stat-k">Cache Hits (0.1 ms)</div>
+              <div id="bb3-hits" class="stat-v" style="color:#138a7f;">0</div>
             </div>
           </div>
         </div>
@@ -761,32 +964,38 @@ POST /v1/rides/book { pickup, drop, surgeId }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       let cached = false;
+      let misses = 0;
+      let hits = 0;
       let anim: 'none' | 'miss' | 'hit' = 'none';
       let tick = 0;
       let rafId = 0;
 
+      const sync = (label: string, color: string) => {
+        const t = document.getElementById('bb3-type');
+        const m = document.getElementById('bb3-misses');
+        const hi = document.getElementById('bb3-hits');
+        if (t) { t.textContent = label; t.style.color = color; }
+        if (m) m.textContent = String(misses);
+        if (hi) hi.textContent = String(hits);
+      };
+
       const ask = () => {
         tick = 0;
-        const typeEl = document.getElementById('bb3-type');
-        const msEl = document.getElementById('bb3-ms');
         if (!cached) {
           anim = 'miss';
-          if (typeEl) { typeEl.textContent = 'CACHE MISS (Walking...)'; typeEl.style.color = '#d6286e'; }
-          if (msEl) { msEl.textContent = '15.0 ms'; msEl.style.color = '#d6286e'; }
+          misses += 1;
+          sync('MISS · Walking to Library (15 ms)', '#d6286e');
         } else {
           anim = 'hit';
-          if (typeEl) { typeEl.textContent = 'CACHE HIT ⚡'; typeEl.style.color = '#138a7f'; }
-          if (msEl) { msEl.textContent = '0.1 ms'; msEl.style.color = '#138a7f'; }
+          hits += 1;
+          sync('⚡ HIT · Read Sticky Note (0.1 ms)', '#138a7f');
         }
       };
 
       const clearCache = () => {
         cached = false;
         anim = 'none';
-        const typeEl = document.getElementById('bb3-type');
-        const msEl = document.getElementById('bb3-ms');
-        if (typeEl) { typeEl.textContent = 'Cache cleared'; typeEl.style.color = '#141413'; }
-        if (msEl) { msEl.textContent = '—'; msEl.style.color = '#141413'; }
+        sync('Notebook wiped — next ask will MISS', '#141413');
       };
 
       document.getElementById('bb3-ask')?.addEventListener('click', ask);
@@ -809,72 +1018,106 @@ POST /v1/rides/book { pickup, drop, surgeId }
         ctx.fillStyle = '#141413';
         ctx.font = '700 13.5px "Zimula", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(title, x + bw / 2, y + bh / 2 - 4);
+        ctx.fillText(title, x + bw / 2, y + 32);
         ctx.fillStyle = '#4E4A44';
         ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillText(sub, x + bw / 2, y + bh / 2 + 15);
+        ctx.fillText(sub, x + bw / 2, y + 50);
         ctx.textAlign = 'left';
       };
 
       const draw = () => {
         if (anim === 'miss') {
           tick += 1;
-          if (tick === 115) cached = true;
-          if (tick > 130) anim = 'none';
+          if (tick === 112) cached = true;
+          if (tick > 142) anim = 'none';
         } else if (anim === 'hit') {
           tick += 1;
-          if (tick > 40) anim = 'none';
+          if (tick > 46) anim = 'none';
         }
 
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         ctx.clearRect(0, 0, w, h);
 
-        const cy = h / 2;
-        const deskX = 36;
-        const noteX = 248;
+        const cy = h * 0.54;
+        const deskX = 32;
+        const noteX = 244;
         const libX = w - 224;
 
+        // Short wire: Server -> Desk Notebook
         ctx.strokeStyle = '#141413';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.6;
         ctx.beginPath();
         ctx.moveTo(deskX + 168, cy);
         ctx.lineTo(noteX, cy);
         ctx.stroke();
 
+        // Long dashed road: Desk Notebook -> City Library
         ctx.strokeStyle = 'rgba(20,20,19,0.22)';
         ctx.lineWidth = 2.2;
         ctx.setLineDash([8, 6]);
         ctx.beginPath();
-        ctx.moveTo(noteX + 178, cy);
+        ctx.moveTo(noteX + 188, cy);
         ctx.lineTo(libX, cy);
         ctx.stroke();
         ctx.setLineDash([]);
 
         ctx.fillStyle = '#847E75';
-        ctx.font = '700 10.5px "JetBrains Mono", monospace';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('← LONG DISK TRIP (15 ms) →', (noteX + 178 + libX) / 2, cy - 16);
-        ctx.textAlign = 'left';
+        ctx.fillText('← SLOW DISK TRIP (15 ms) →', (noteX + 188 + libX) / 2, cy - 18);
 
-        drawBox(deskX, cy - 54, 168, 108, '🖥️ Your Server', 'Handles request', '#EEF2FF');
-        drawBox(
-          noteX,
-          cy - 54,
-          178,
-          108,
-          '📓 Desk Notebook',
-          cached ? 'REDIS · CACHED ✓' : 'REDIS · EMPTY',
-          cached ? '#FEF6D8' : '#FFFFFF'
-        );
-        drawBox(libX, cy - 54, 188, 108, '🏛️ City Library', 'DISK DATABASE', '#FDEBF3');
+        drawBox(deskX, cy - 64, 168, 128, '🖥️ Your Server', 'Handles user', '#EEF2FF');
+        drawBox(noteX, cy - 64, 188, 128, '📓 Desk Notebook', 'REDIS (IN RAM)', cached ? '#FEF6D8' : '#FFFFFF');
+        drawBox(libX, cy - 64, 192, 128, '🏛️ City Library', 'DISK DATABASE', '#FDEBF3');
 
+        // Visible sticky note inside Desk Notebook once cached
+        if (cached) {
+          ctx.fillStyle = '#F7C948';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(noteX + 18, cy + 6, 152, 38, 8);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('📌 Top 10 Places', noteX + 94, cy + 23);
+          ctx.font = '600 8.5px "JetBrains Mono", monospace';
+          ctx.fillText('Saved in RAM ✓', noteX + 94, cy + 37);
+        } else {
+          ctx.fillStyle = '#847E75';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('(Empty page)', noteX + 94, cy + 28);
+        }
+
+        // Animation packet
         if (anim === 'miss') {
-          const p = Math.min(1, tick / 115);
-          const start = noteX + 188;
-          const end = libX - 10;
-          const px = p < 0.5 ? start + (p / 0.5) * (end - start) : end - ((p - 0.5) / 0.5) * (end - start);
-          ctx.fillStyle = p < 0.5 ? '#F05D9B' : '#F7C948';
+          let px = deskX + 168;
+          let color = '#F05D9B';
+          let label = '';
+          if (tick < 22) {
+            px = deskX + 168 + (tick / 22) * (noteX - (deskX + 168));
+            label = '1. Check Notebook... MISS!';
+          } else if (tick < 68) {
+            const sub = (tick - 22) / 46;
+            px = noteX + 188 + sub * (libX - (noteX + 188));
+            label = '2. Walking to Disk DB (15ms)...';
+          } else if (tick < 112) {
+            const sub = (tick - 68) / 44;
+            px = libX - sub * (libX - (noteX + 188));
+            color = '#F7C948';
+            label = '3. Bringing answer & jotting note!';
+          } else {
+            const sub = Math.min(1, (tick - 112) / 24);
+            px = noteX - sub * (noteX - (deskX + 168));
+            color = '#1BA89B';
+            label = '4. Saved to Notebook ✓';
+          }
+
+          ctx.fillStyle = color;
           ctx.strokeStyle = '#141413';
           ctx.lineWidth = 2;
           ctx.beginPath();
@@ -885,10 +1128,9 @@ POST /v1/rides/book { pickup, drop, surgeId }
           ctx.fillStyle = '#141413';
           ctx.font = '700 10.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(p < 0.5 ? 'Walking to Library...' : 'Saving to Desk Notebook!', px, cy + 28);
-          ctx.textAlign = 'left';
+          ctx.fillText(label, w / 2, 26);
         } else if (anim === 'hit') {
-          const p = Math.min(1, tick / 28);
+          const p = Math.min(1, tick / 34);
           const start = deskX + 168;
           const end = noteX;
           const px = p < 0.5 ? start + (p / 0.5) * (end - start) : end - ((p - 0.5) / 0.5) * (end - start);
@@ -901,11 +1143,11 @@ POST /v1/rides/book { pickup, drop, surgeId }
           ctx.stroke();
 
           ctx.fillStyle = '#138a7f';
-          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.font = '700 11.5px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText('⚡ INSTANT HIT · 0.1 ms!', noteX + 89, cy - 70);
-          ctx.textAlign = 'left';
+          ctx.fillText('⚡ CACHE HIT · Read directly from Desk Notebook in 0.1 ms (never walked to Library!)', w / 2, 26);
         }
+        ctx.textAlign = 'left';
 
         rafId = requestAnimationFrame(draw);
       };
@@ -920,7 +1162,7 @@ POST /v1/rides/book { pickup, drop, surgeId }
     },
   },
 
-  // BUILDING BLOCK 04: QUEUES / ASYNC WORK (The Café Token Counter)
+  // BUILDING BLOCK 04: QUEUES / ASYNC WORK (The Café Token Counter — REAL Stateful FIFO Queue!)
   {
     id: 'bb-queues',
     actIndex: 2,
@@ -930,33 +1172,36 @@ POST /v1/rides/book { pickup, drop, surgeId }
     notes: '',
     render() {
       return `
-        <div class="slide" style="gap:16px;">
+        <div class="slide" style="gap:14px;">
           <div class="slide-head">
             <div>
               <div class="kicker">BUILDING BLOCK 04 · QUEUES (ASYNC WORK)</div>
               <h2 class="title">The <span class="hl-teal">Café Token Counter</span>.</h2>
-              <p class="subtitle">Don't freeze the billing counter while brewing coffee. Hand out a <strong>Token</strong> so background workers brew asynchronously.</p>
+              <p class="subtitle">Don't hold up the billing counter while coffee brews. Pay in 0.3s, push <strong>Token #N</strong> into a real FIFO Queue, and step aside while baristas pop orders.</p>
             </div>
-            <div class="row">
-              <button id="bb4-sync" class="btn btn-rose">❌ Wait at Counter (Sync)</button>
-              <button id="bb4-async" class="btn">✅ Token Queue (Async)</button>
+            <div class="row" style="flex-wrap:wrap;">
+              <button id="bb4-sync" class="btn btn-rose">❌ Wait at Counter</button>
+              <button id="bb4-async" class="btn">✅ Token Queue</button>
+              <button id="bb4-add" class="btn btn-yellow">☕ +1</button>
+              <button id="bb4-rush" class="btn btn-yellow">🔥 Rush (+5)</button>
+              <button id="bb4-reset" class="btn">↺</button>
             </div>
           </div>
 
-          <canvas id="bb4-canvas" class="sim-canvas" style="height:310px;"></canvas>
+          <canvas id="bb4-canvas" class="sim-canvas" style="height:316px;"></canvas>
 
           <div class="stat-row">
             <div class="stat-card">
-              <div class="stat-k">Billing Counter (API)</div>
-              <div id="bb4-api" class="stat-v" style="color:#d6286e;">BLOCKED (3s / user)</div>
+              <div class="stat-k">Waiting at Billing Counter</div>
+              <div id="bb4-line-cnt" class="stat-v" style="color:#d6286e;">0 in line</div>
             </div>
             <div class="stat-card">
-              <div class="stat-k">Line Behind You</div>
-              <div id="bb4-line" class="stat-v" style="color:#d6286e;">Frozen &amp; Timing Out</div>
+              <div class="stat-k">Tickets in FIFO Queue</div>
+              <div id="bb4-q-cnt" class="stat-v">0 queued</div>
             </div>
             <div class="stat-card">
-              <div class="stat-k">Tech Equivalent</div>
-              <div id="bb4-tech" class="stat-v" style="font-size:1.12rem;">Blocking Request</div>
+              <div class="stat-k">Coffees Served</div>
+              <div id="bb4-served" class="stat-v" style="color:#138a7f;">0</div>
             </div>
           </div>
         </div>
@@ -973,165 +1218,469 @@ POST /v1/rides/book { pickup, drop, surgeId }
       canvas.height = canvas.clientHeight * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      const PAY_FRAMES = 22;      // ~0.35s to pay and get a token
+      const BREW_FRAMES = 140;    // ~2.3s to brew a coffee
+      const READY_SHOW = 75;      // ~1.25s showing "🔔 #N READY!" before leaving
+
+      type CounterOrder = { id: number; phase: 'paying' | 'waiting_brew'; timer: number };
+      type LoungePerson = { id: number; status: 'waiting' | 'ready'; exitTimer: number };
+      type Barista = { orderId: number | null; timer: number };
+
       let asyncMode = false;
-      let tick = 0;
+      let nextId = 1;
+      let counterLine: number[] = [];      // customer IDs physically waiting to reach billing register
+      let atCounter: CounterOrder | null = null;
+      let tokenQueue: number[] = [];       // REAL FIFO queue: push() on enqueue, shift() on dequeue
+      let lounge: LoungePerson[] = [];     // customers who paid & stepped aside with their token
+      let baristas: Barista[] = [{ orderId: null, timer: 0 }];
+      let servedCount = 0;
+      let autoSpawnTimer = 0;
+      let lastCallout = '';
+      let calloutTimer = 0;
       let rafId = 0;
 
-      const setMode = (a: boolean) => {
-        asyncMode = a;
-        tick = 0;
-        const bS = document.getElementById('bb4-sync');
-        const bA = document.getElementById('bb4-async');
-        const api = document.getElementById('bb4-api');
-        const line = document.getElementById('bb4-line');
-        const tech = document.getElementById('bb4-tech');
-        if (bS) bS.className = !a ? 'btn btn-rose' : 'btn';
-        if (bA) bA.className = a ? 'btn btn-teal' : 'btn';
-        if (api) { api.textContent = a ? 'OPEN (20 ms token)' : 'BLOCKED (3s / user)'; api.style.color = a ? '#138a7f' : '#d6286e'; }
-        if (line) { line.textContent = a ? 'Moving Smoothly ✓' : 'Frozen & Timing Out'; line.style.color = a ? '#138a7f' : '#d6286e'; }
-        if (tech) tech.textContent = a ? 'Kafka / BullMQ + Workers' : 'Blocking Request';
+      const spawnCustomer = () => {
+        if (counterLine.length >= 7) return;
+        counterLine.push(nextId++);
       };
 
-      document.getElementById('bb4-sync')?.addEventListener('click', () => setMode(false));
-      document.getElementById('bb4-async')?.addEventListener('click', () => setMode(true));
-      (this as unknown as { _set?: (a: boolean) => void })._set = setMode;
-      setMode(false);
+      const resetSim = (isAsync: boolean) => {
+        asyncMode = isAsync;
+        nextId = 1;
+        counterLine = [];
+        atCounter = null;
+        tokenQueue = [];
+        lounge = [];
+        baristas = isAsync
+          ? [{ orderId: null, timer: 0 }, { orderId: null, timer: 0 }]
+          : [{ orderId: null, timer: 0 }];
+        servedCount = 0;
+        lastCallout = '';
+        calloutTimer = 0;
+        autoSpawnTimer = 100;
+
+        // Seed 4 customers immediately so the contrast is unmistakable from second 1
+        for (let i = 0; i < 4; i += 1) spawnCustomer();
+
+        const bS = document.getElementById('bb4-sync');
+        const bA = document.getElementById('bb4-async');
+        if (bS) bS.className = !isAsync ? 'btn btn-rose' : 'btn';
+        if (bA) bA.className = isAsync ? 'btn btn-teal' : 'btn';
+      };
+
+      document.getElementById('bb4-sync')?.addEventListener('click', () => resetSim(false));
+      document.getElementById('bb4-async')?.addEventListener('click', () => resetSim(true));
+      document.getElementById('bb4-add')?.addEventListener('click', () => spawnCustomer());
+      document.getElementById('bb4-rush')?.addEventListener('click', () => {
+        for (let i = 0; i < 5; i += 1) spawnCustomer();
+      });
+      document.getElementById('bb4-reset')?.addEventListener('click', () => resetSim(asyncMode));
+      (this as unknown as { _set?: (a: boolean) => void })._set = resetSim;
+      resetSim(false);
+
+      const stepSimulation = () => {
+        // Gentle trickle so the café stays alive
+        autoSpawnTimer -= 1;
+        const activeTotal = counterLine.length + (atCounter ? 1 : 0) + tokenQueue.length;
+        if (autoSpawnTimer <= 0 && activeTotal < 5) {
+          spawnCustomer();
+          autoSpawnTimer = 135;
+        }
+
+        if (calloutTimer > 0) calloutTimer -= 1;
+
+        // 1. Move next customer from billing line to counter if counter is free
+        if (!atCounter && counterLine.length > 0) {
+          const id = counterLine.shift()!;
+          atCounter = { id, phase: 'paying', timer: 0 };
+        }
+
+        // 2. Process customer at the billing counter
+        if (atCounter) {
+          if (atCounter.phase === 'paying') {
+            atCounter.timer += 1;
+            if (atCounter.timer >= PAY_FRAMES) {
+              if (!asyncMode) {
+                // SYNC: Customer STAYS stuck at the counter while Barista #0 brews!
+                atCounter.phase = 'waiting_brew';
+                atCounter.timer = 0;
+                baristas[0].orderId = atCounter.id;
+                baristas[0].timer = 0;
+              } else {
+                // ASYNC: Push ticket onto real FIFO Queue, customer steps aside to Pickup Lounge!
+                const orderId = atCounter.id;
+                tokenQueue.push(orderId);
+                lounge.push({ id: orderId, status: 'waiting', exitTimer: 0 });
+                atCounter = null; // Counter immediately frees up for the next person!
+              }
+            }
+          }
+        }
+
+        // 3. Process Baristas
+        baristas.forEach((b) => {
+          if (asyncMode && b.orderId === null && tokenQueue.length > 0) {
+            // REAL FIFO DEQUEUE: Pop the oldest ticket from front of queue
+            b.orderId = tokenQueue.shift()!;
+            b.timer = 0;
+          }
+
+          if (b.orderId !== null) {
+            b.timer += 1;
+            if (b.timer >= BREW_FRAMES) {
+              const finishedId = b.orderId;
+              b.orderId = null;
+              b.timer = 0;
+
+              if (!asyncMode) {
+                // Sync customer at counter finally gets coffee and leaves
+                if (atCounter && atCounter.id === finishedId) {
+                  atCounter = null;
+                }
+                servedCount += 1;
+                lastCallout = `✓ #${finishedId} served at counter`;
+                calloutTimer = 70;
+              } else {
+                // Async: Call out token #N in Pickup Lounge!
+                const person = lounge.find((p) => p.id === finishedId);
+                if (person) {
+                  person.status = 'ready';
+                  person.exitTimer = READY_SHOW;
+                }
+                lastCallout = `🔔 ORDER #${finishedId} READY!`;
+                calloutTimer = 85;
+              }
+            }
+          }
+        });
+
+        // 4. Advance Pickup Lounge customers who received their coffee
+        for (let i = lounge.length - 1; i >= 0; i -= 1) {
+          if (lounge[i].status === 'ready') {
+            lounge[i].exitTimer -= 1;
+            if (lounge[i].exitTimer <= 0) {
+              lounge.splice(i, 1);
+              servedCount += 1;
+            }
+          }
+        }
+
+        // Update stat cards
+        const lineCount = counterLine.length + (atCounter ? 1 : 0);
+        const lEl = document.getElementById('bb4-line-cnt');
+        const qEl = document.getElementById('bb4-q-cnt');
+        const sEl = document.getElementById('bb4-served');
+        if (lEl) {
+          lEl.textContent = `${lineCount} in line`;
+          lEl.style.color = lineCount >= 3 ? '#d6286e' : '#138a7f';
+        }
+        if (qEl) {
+          qEl.textContent = asyncMode ? `${tokenQueue.length} in queue` : 'No queue (Sync)';
+        }
+        if (sEl) sEl.textContent = String(servedCount);
+      };
 
       const draw = () => {
-        tick += 1;
+        stepSimulation();
+
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         ctx.clearRect(0, 0, w, h);
 
-        const cy = h / 2;
-        const regX = 240;
-        const qX = 430;
-        const barX = w - 210;
+        // Layout columns
+        const regX = 216;
+        const regW = 138;
+        const regY = 66;
+        const regH = 112;
 
+        const midX = regX + regW + 24;
+        const barW = 186;
+        const barX = w - barW - 22;
+        const midW = barX - midX - 24;
+
+        // ===== ZONE 1: BILLING LINE & COUNTER =====
+        ctx.fillStyle = '#4E4A44';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText('1. BILLING LINE', 20, 26);
+
+        // Line track
+        ctx.strokeStyle = 'rgba(20,20,19,0.16)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(22, regY + regH / 2);
+        ctx.lineTo(regX, regY + regH / 2);
+        ctx.stroke();
+
+        // Draw waiting customers in billing line (right-to-left from counter)
+        counterLine.forEach((cid, idx) => {
+          const cx = regX - 24 - idx * 32;
+          if (cx < 20) return;
+          const cy = regY + regH / 2;
+          ctx.fillStyle = !asyncMode ? '#F05D9B' : '#8FA8FF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(cx, cy, 13.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = '700 9px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(`#${cid}`, cx, cy + 3);
+        });
+        ctx.textAlign = 'left';
+
+        // Billing Counter Card
+        const blocked = !asyncMode && atCounter?.phase === 'waiting_brew';
         ctx.fillStyle = '#141413';
         ctx.beginPath();
-        ctx.roundRect(regX + 3, cy - 51, 146, 102, 14);
+        ctx.roundRect(regX + 3, regY + 3, regW, regH, 14);
         ctx.fill();
-        ctx.fillStyle = asyncMode ? '#E3F7F4' : '#FDEBF3';
-        ctx.strokeStyle = '#141413';
+        ctx.fillStyle = blocked ? '#FDEBF3' : '#E3F7F4';
+        ctx.strokeStyle = blocked ? '#F05D9B' : '#141413';
         ctx.lineWidth = 2.2;
         ctx.beginPath();
-        ctx.roundRect(regX, cy - 54, 146, 102, 14);
+        ctx.roundRect(regX, regY, regW, regH, 14);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = '#141413';
-        ctx.font = '700 13px "Zimula", sans-serif';
+        ctx.font = '700 12.5px "Zimula", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('💳 Billing Counter', regX + 73, cy - 10);
-        ctx.font = '700 10px "JetBrains Mono", monospace';
-        ctx.fillStyle = asyncMode ? '#138a7f' : '#d6286e';
-        ctx.fillText(asyncMode ? 'FAST · 20ms ✓' : 'STUCK BREWING...', regX + 73, cy + 12);
-
-        if (!asyncMode) {
-          for (let i = 0; i < 5; i += 1) {
-            const cx = regX - 30 - i * 40;
-            ctx.fillStyle = i === 0 ? '#F7C948' : '#F05D9B';
-            ctx.strokeStyle = '#141413';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = i === 0 ? '#141413' : '#FFFFFF';
-            ctx.font = '700 9px "JetBrains Mono", monospace';
-            ctx.fillText(`#${i + 1}`, cx, cy + 3);
-          }
-          ctx.fillStyle = '#d6286e';
-          ctx.font = '700 10.5px "JetBrains Mono", monospace';
-          ctx.fillText('😤 4 customers blocked waiting on #1', 124, cy + 44);
-
-          const brewPct = (tick % 140) / 140;
+        ctx.fillText('💳 Billing Counter', regX + regW / 2, regY + 26);
+        ctx.font = '700 9.5px "JetBrains Mono", monospace';
+        ctx.fillStyle = blocked ? '#d6286e' : '#138a7f';
+        if (!atCounter) {
+          ctx.fillText('OPEN · Ready', regX + regW / 2, regY + 46);
+        } else if (atCounter.phase === 'paying') {
+          ctx.fillText(`Taking #${atCounter.id} (0.3s)`, regX + regW / 2, regY + 46);
+          const p = atCounter.timer / PAY_FRAMES;
           ctx.fillStyle = '#FFFFFF';
           ctx.strokeStyle = '#141413';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
-          ctx.roundRect(barX, cy - 48, 176, 96, 14);
+          ctx.roundRect(regX + 16, regY + 62, regW - 32, 12, 6);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#141413';
-          ctx.font = '700 13px "Zimula", sans-serif';
-          ctx.fillText('☕ Barista (Slow)', barX + 88, cy - 12);
-          ctx.fillStyle = '#F4EFE6';
+          ctx.fillStyle = '#F7C948';
           ctx.beginPath();
-          ctx.roundRect(barX + 16, cy + 6, 144, 16, 8);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#F05D9B';
-          ctx.beginPath();
-          ctx.roundRect(barX + 17.5, cy + 7.5, Math.max(6, 141 * brewPct), 13, 6);
+          ctx.roundRect(regX + 17.5, regY + 63.5, Math.max(6, (regW - 35) * p), 9, 4);
           ctx.fill();
         } else {
-          const cProg = (tick % 44) / 44;
-          const cx = 36 + cProg * (regX - 50);
-          ctx.fillStyle = '#1BA89B';
-          ctx.strokeStyle = '#141413';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
-          ctx.fillStyle = '#138a7f';
-          ctx.font = '700 10.5px "JetBrains Mono", monospace';
-          ctx.fillText('Pay → Get Token → Step aside!', 122, cy + 44);
+          ctx.fillText(`⛔ STUCK ON #${atCounter.id}`, regX + regW / 2, regY + 46);
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '600 9px "JetBrains Mono", monospace';
+          ctx.fillText('Waiting for barista...', regX + regW / 2, regY + 66);
+          ctx.fillStyle = '#d6286e';
+          ctx.fillText('Line behind frozen!', regX + regW / 2, regY + 84);
+        }
 
-          const beltW = barX - qX - 24;
+        // Helper caption under billing line
+        ctx.fillStyle = blocked ? '#d6286e' : '#138a7f';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(
+          blocked
+            ? `😤 ${counterLine.length} people stuck behind #${atCounter?.id}`
+            : asyncMode
+              ? '✓ Pay 0.3s → Get Token → Step aside'
+              : 'Waiting for orders...',
+          20,
+          regY + regH + 26
+        );
+
+        // ===== ZONE 2 (CENTER): REAL FIFO TOKEN QUEUE + PICKUP LOUNGE =====
+        if (asyncMode) {
+          // TOP: Real FIFO Queue Tray
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillText('2. REAL FIFO TOKEN QUEUE  (push → ... → pop)', midX, 26);
+
+          const qY = 38;
+          const qH = 82;
           ctx.fillStyle = '#FEF6D8';
           ctx.strokeStyle = '#141413';
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
-          ctx.roundRect(qX, cy - 34, beltW, 68, 14);
+          ctx.roundRect(midX, qY, midW, qH, 14);
           ctx.fill();
           ctx.stroke();
 
-          ctx.fillStyle = '#141413';
-          ctx.font = '700 10px "JetBrains Mono", monospace';
-          ctx.fillText('🎫 TOKEN QUEUE (KAFKA)', qX + beltW / 2, cy - 44);
+          // Arrows showing push -> queue -> pop
+          ctx.fillStyle = '#847E75';
+          ctx.font = '700 8.5px "JetBrains Mono", monospace';
+          ctx.fillText('BACK (IN)', midX + 10, qY + 15);
+          ctx.textAlign = 'right';
+          ctx.fillText('FRONT (NEXT OUT) →', midX + midW - 10, qY + 15);
+          ctx.textAlign = 'left';
 
-          for (let i = 0; i < 4; i += 1) {
-            const offset = ((tick * 1.4 + i * (beltW / 4)) % (beltW - 56));
-            const tx = qX + 10 + offset;
-            ctx.fillStyle = '#FFFFFF';
+          if (tokenQueue.length === 0) {
+            ctx.fillStyle = '#847E75';
+            ctx.font = '700 10.5px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText('Queue empty — workers caught up ✓', midX + midW / 2, qY + 52);
+            ctx.textAlign = 'left';
+          } else {
+            // Draw FIFO items right-to-left: index 0 (oldest / next to pop) sits at the RIGHT edge!
+            const ticketW = 46;
+            const gap = 8;
+            const maxVisible = Math.max(1, Math.floor((midW - 20) / (ticketW + gap)));
+            const shown = tokenQueue.slice(0, maxVisible);
+            shown.forEach((tid, idx) => {
+              const tx = midX + midW - 12 - ticketW - idx * (ticketW + gap);
+              const ty = qY + 26;
+              const isFront = idx === 0;
+              ctx.fillStyle = isFront ? '#F7C948' : '#FFFFFF';
+              ctx.strokeStyle = '#141413';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.roundRect(tx, ty, ticketW, 42, 8);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = '#141413';
+              ctx.font = '700 11px "JetBrains Mono", monospace';
+              ctx.textAlign = 'center';
+              ctx.fillText(`#${tid}`, tx + ticketW / 2, ty + 20);
+              ctx.font = '700 7.5px "JetBrains Mono", monospace';
+              ctx.fillStyle = '#4E4A44';
+              ctx.fillText(isFront ? 'NEXT' : `POS ${idx + 1}`, tx + ticketW / 2, ty + 34);
+            });
+            ctx.textAlign = 'left';
+          }
+
+          // BOTTOM: Pickup Lounge (Customers holding tokens!)
+          const lY = 144;
+          const lH = h - lY - 18;
+          ctx.fillStyle = '#FAF8F4';
+          ctx.strokeStyle = 'rgba(20,20,19,0.28)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          ctx.roundRect(midX, lY, midW, lH, 14);
+          ctx.fill();
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#4E4A44';
+          ctx.font = '700 9.5px "JetBrains Mono", monospace';
+          ctx.fillText('🪑 PICKUP LOUNGE (Paid & waiting for token callout)', midX + 12, lY + 18);
+
+          lounge.slice(0, 8).forEach((p, idx) => {
+            const col = idx % 4;
+            const row = Math.floor(idx / 4);
+            const px = midX + 14 + col * ((midW - 28) / 4);
+            const py = lY + 30 + row * 52;
+            const chipW = (midW - 28) / 4 - 8;
+            const ready = p.status === 'ready';
+
+            ctx.fillStyle = ready ? '#1BA89B' : '#FFFFFF';
             ctx.strokeStyle = '#141413';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.roundRect(tx, cy - 16, 46, 32, 8);
+            ctx.roundRect(px, py, chipW, 42, 9);
             ctx.fill();
             ctx.stroke();
-            ctx.fillStyle = '#141413';
-            ctx.font = '700 10px "JetBrains Mono", monospace';
-            ctx.fillText(`#${41 + i}`, tx + 23, cy + 4);
-          }
 
-          [cy - 56, cy + 56].forEach((by, idx) => {
-            const pct = ((tick + idx * 35) % 70) / 70;
-            ctx.fillStyle = '#E3F7F4';
-            ctx.strokeStyle = '#141413';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.roundRect(barX, by - 36, 176, 72, 14);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#141413';
-            ctx.font = '700 12px "Zimula", sans-serif';
-            ctx.fillText(`☕ Worker #${idx + 1}`, barX + 88, by - 8);
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.roundRect(barX + 16, by + 6, 144, 14, 7);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#1BA89B';
-            ctx.beginPath();
-            ctx.roundRect(barX + 17.5, by + 7.5, Math.max(6, 141 * pct), 11, 5);
-            ctx.fill();
+            ctx.fillStyle = ready ? '#FFFFFF' : '#141413';
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(ready ? `🔔 #${p.id}` : `🎫 #${p.id}`, px + chipW / 2, py + 18);
+            ctx.font = '700 8px "JetBrains Mono", monospace';
+            ctx.fillStyle = ready ? '#E3F7F4' : '#847E75';
+            ctx.fillText(ready ? 'READY! ✓' : 'waiting', px + chipW / 2, py + 33);
           });
+          ctx.textAlign = 'left';
+        } else {
+          // Sync Mode: Direct Blocking Cable from Counter to Barista
+          const lineY = regY + regH / 2;
+          ctx.strokeStyle = '#F05D9B';
+          ctx.lineWidth = 3;
+          ctx.setLineDash([7, 5]);
+          ctx.beginPath();
+          ctx.moveTo(regX + regW, lineY);
+          ctx.lineTo(barX, lineY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#FDEBF3';
+          ctx.strokeStyle = '#F05D9B';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(midX + 10, lineY - 22, midW - 20, 44, 10);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#d6286e';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('⛔ NO QUEUE — COUNTER BLOCKED', midX + midW / 2, lineY + 4);
+          ctx.textAlign = 'left';
         }
-        ctx.textAlign = 'left';
+
+        // ===== ZONE 3 (RIGHT): BARISTA WORKERS =====
+        ctx.fillStyle = '#4E4A44';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(asyncMode ? '3. WORKERS (DEQUEUE)' : '2. SINGLE BARISTA', barX, 26);
+
+        baristas.forEach((b, idx) => {
+          const by = asyncMode ? 44 + idx * 124 : regY;
+          const bh = 108;
+          const busy = b.orderId !== null;
+          const pct = busy ? Math.min(1, b.timer / BREW_FRAMES) : 0;
+
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.roundRect(barX + 3, by + 3, barW, bh, 14);
+          ctx.fill();
+          ctx.fillStyle = busy ? (asyncMode ? '#E3F7F4' : '#FEF6D8') : '#FFFFFF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.roundRect(barX, by, barW, bh, 14);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#141413';
+          ctx.font = '700 12.5px "Zimula", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`☕ Barista #${idx + 1}`, barX + barW / 2, by + 28);
+
+          ctx.font = '700 10px "JetBrains Mono", monospace';
+          ctx.fillStyle = busy ? '#141413' : '#847E75';
+          ctx.fillText(busy ? `Brewing Order #${b.orderId}` : 'IDLE · polling queue', barX + barW / 2, by + 48);
+
+          // Progress Bar
+          ctx.fillStyle = '#FFFFFF';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.roundRect(barX + 16, by + 64, barW - 32, 16, 8);
+          ctx.fill();
+          ctx.stroke();
+
+          if (busy) {
+            ctx.fillStyle = asyncMode ? '#1BA89B' : '#F05D9B';
+            ctx.beginPath();
+            ctx.roundRect(barX + 18, by + 66, Math.max(8, (barW - 36) * pct), 12, 6);
+            ctx.fill();
+            ctx.fillStyle = '#4E4A44';
+            ctx.font = '700 8.5px "JetBrains Mono", monospace';
+            ctx.fillText(`${Math.round(pct * 100)}%`, barX + barW / 2, by + 95);
+          }
+          ctx.textAlign = 'left';
+        });
+
+        // Floating Callout Banner at bottom-left
+        if (calloutTimer > 0 && lastCallout) {
+          ctx.fillStyle = '#141413';
+          ctx.beginPath();
+          ctx.roundRect(20, h - 46, 264, 30, 10);
+          ctx.fill();
+          ctx.fillStyle = '#F7C948';
+          ctx.font = '700 10.5px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(lastCallout, 152, h - 27);
+          ctx.textAlign = 'left';
+        }
 
         rafId = requestAnimationFrame(draw);
       };
@@ -1146,7 +1695,7 @@ POST /v1/rides/book { pickup, drop, surgeId }
     },
   },
 
-  // BUILDING BLOCK 05: LATENCY VS. THROUGHPUT (The Interactive Water Pipe)
+  // BUILDING BLOCK 05: LATENCY VS. THROUGHPUT (The Water Pipe — Tracked Stopwatch Drop + Real Drops/Sec)
   {
     id: 'bb-latency-throughput',
     actIndex: 2,
@@ -1156,12 +1705,12 @@ POST /v1/rides/book { pickup, drop, surgeId }
     notes: '',
     render() {
       return `
-        <div class="slide" style="gap:16px;">
+        <div class="slide" style="gap:14px;">
           <div class="slide-head">
             <div>
               <div class="kicker">BUILDING BLOCK 05 · SPEED VS. VOLUME</div>
               <h2 class="title"><span class="hl-yellow">Latency</span> vs. <span class="hl-blue">Throughput</span>.</h2>
-              <p class="subtitle"><strong>Latency</strong> is how fast 1 drop travels through the pipe. <strong>Throughput</strong> is how wide the pipe is (drops per second).</p>
+              <p class="subtitle"><strong>Latency</strong> is the stopwatch on 1 yellow drop crossing the pipe. <strong>Throughput</strong> is how many drops pour out per second.</p>
             </div>
             <div class="row">
               <button id="bb5-fast" class="btn btn-yellow">⚡ Fast &amp; Narrow</button>
@@ -1173,7 +1722,7 @@ POST /v1/rides/book { pickup, drop, surgeId }
             <div class="card" style="padding:12px 18px;">
               <div class="between">
                 <span class="mono small muted">DROP SPEED (LATENCY)</span>
-                <strong id="bb5-lat-val" class="mono">18 ms (Fast)</strong>
+                <strong id="bb5-lat-val" class="mono">15 ms (Fast)</strong>
               </div>
               <input id="bb5-speed" type="range" min="1" max="5" step="1" value="5" style="margin-top:8px;" />
             </div>
@@ -1207,55 +1756,99 @@ POST /v1/rides/book { pickup, drop, surgeId }
       let speed = 5;
       let lanes = 1;
       let rafId = 0;
-      let t = 0;
+
+      type Drop = { x: number; lane: number; tracked: boolean; startMs: number };
+      let drops: Drop[] = [];
+      let delivered = 0;
+      let spawnTick = 0;
+      let lastTrackedMs = 15;
+
+      const msMap: Record<number, number> = { 1: 240, 2: 140, 3: 80, 4: 35, 5: 15 };
 
       const syncLabels = () => {
-        const msMap: Record<number, string> = { 1: '240 ms (Slow)', 2: '140 ms', 3: '80 ms', 4: '35 ms', 5: '12 ms (Fast)' };
         const lv = document.getElementById('bb5-lat-val');
         const tv = document.getElementById('bb5-tp-val');
-        if (lv) lv.textContent = msMap[speed] ?? '40 ms';
+        const ms = msMap[speed] ?? 40;
+        if (lv) lv.textContent = `${ms} ms ${speed >= 4 ? '(Fast)' : speed <= 2 ? '(Slow)' : '(Medium)'}`;
         if (tv) tv.textContent = `${lanes * speed * 1500} req/s (${lanes} ${lanes === 1 ? 'lane' : 'lanes'})`;
       };
 
       const applyPreset = (s: number, l: number) => {
         speed = s;
         lanes = l;
+        drops = [];
+        delivered = 0;
         if (speedEl) speedEl.value = String(s);
         if (widthEl) widthEl.value = String(l);
         syncLabels();
       };
 
       speedEl?.addEventListener('input', () => { speed = Number(speedEl.value); syncLabels(); });
-      widthEl?.addEventListener('input', () => { lanes = Number(widthEl.value); syncLabels(); });
+      widthEl?.addEventListener('input', () => { lanes = Number(widthEl.value); drops = drops.filter((d) => d.lane < lanes); syncLabels(); });
       document.getElementById('bb5-fast')?.addEventListener('click', () => applyPreset(5, 1));
       document.getElementById('bb5-wide')?.addEventListener('click', () => applyPreset(3, 6));
       (this as unknown as { _preset?: (s: number, l: number) => void })._preset = applyPreset;
       syncLabels();
 
       const draw = () => {
-        t += 1;
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
         ctx.clearRect(0, 0, w, h);
 
-        const cy = h / 2;
-        const pipeX = 76;
-        const pipeW = w - 152;
-        const pipeH = 34 + lanes * 26;
+        const cy = h * 0.54;
+        const pipeX = 68;
+        const pipeW = w - 236;
+        const pipeH = 30 + lanes * 24;
         const pipeY = cy - pipeH / 2;
 
+        // Spawn drops across all active lanes
+        spawnTick += 1;
+        const spawnEvery = Math.max(12, 34 - speed * 4);
+        const hasTracked = drops.some((d) => d.tracked);
+        if (spawnTick >= spawnEvery) {
+          spawnTick = 0;
+          for (let lane = 0; lane < lanes; lane += 1) {
+            const makeTracked = !hasTracked && lane === 0;
+            drops.push({ x: 0, lane, tracked: makeTracked, startMs: performance.now() });
+          }
+        }
+
+        // Advance drops
+        const pxPerFrame = 1.5 + speed * 1.45;
+        for (let i = drops.length - 1; i >= 0; i -= 1) {
+          drops[i].x += pxPerFrame;
+          if (drops[i].x >= pipeW - 24) {
+            if (drops[i].tracked) lastTrackedMs = msMap[speed] ?? 40;
+            delivered += 1;
+            drops.splice(i, 1);
+          }
+        }
+
+        // Pipe body
         ctx.fillStyle = '#141413';
         ctx.beginPath();
-        ctx.roundRect(pipeX + 4, pipeY + 4, pipeW, pipeH, 18);
+        ctx.roundRect(pipeX + 4, pipeY + 4, pipeW, pipeH, 16);
         ctx.fill();
         ctx.fillStyle = '#EEF2FF';
         ctx.strokeStyle = '#141413';
-        ctx.lineWidth = 2.6;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.roundRect(pipeX, pipeY, pipeW, pipeH, 18);
+        ctx.roundRect(pipeX, pipeY, pipeW, pipeH, 16);
         ctx.fill();
         ctx.stroke();
 
+        // Subtle lane dividers
+        ctx.strokeStyle = 'rgba(20,20,19,0.1)';
+        ctx.lineWidth = 1;
+        for (let l = 1; l < lanes; l += 1) {
+          const ly = pipeY + 15 + l * ((pipeH - 30) / lanes);
+          ctx.beginPath();
+          ctx.moveTo(pipeX + 10, ly);
+          ctx.lineTo(pipeX + pipeW - 10, ly);
+          ctx.stroke();
+        }
+
+        // Flanges
         [pipeX - 10, pipeX + pipeW - 8].forEach((fx) => {
           ctx.fillStyle = '#F7C948';
           ctx.strokeStyle = '#141413';
@@ -1266,30 +1859,60 @@ POST /v1/rides/book { pickup, drop, surgeId }
           ctx.stroke();
         });
 
-        const pxPerFrame = 1.6 + speed * 1.45;
-        const dropsPerLane = 5;
-        const spacing = (pipeW - 36) / dropsPerLane;
+        // Draw drops + live stopwatch above the tracked yellow drop
+        drops.forEach((d) => {
+          const ly = pipeY + 15 + (d.lane + 0.5) * ((pipeH - 30) / lanes);
+          const dx = pipeX + 12 + d.x;
+          ctx.fillStyle = d.tracked ? '#F7C948' : '#1BA89B';
+          ctx.strokeStyle = '#141413';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          ctx.arc(dx, ly, d.tracked ? 9.5 : 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
 
-        for (let lane = 0; lane < lanes; lane += 1) {
-          const ly = pipeY + 17 + (lane + 0.5) * ((pipeH - 34) / lanes);
-          for (let d = 0; d < dropsPerLane; d += 1) {
-            const offset = ((t * pxPerFrame + d * spacing + lane * 37) % (pipeW - 36));
-            const dx = pipeX + 18 + offset;
-            ctx.fillStyle = d === 0 && lane === 0 ? '#F7C948' : '#1BA89B';
-            ctx.strokeStyle = '#141413';
-            ctx.lineWidth = 1.8;
+          if (d.tracked) {
+            const prog = Math.min(1, d.x / (pipeW - 24));
+            const curMs = Math.round(prog * (msMap[speed] ?? 40));
+            ctx.fillStyle = '#141413';
             ctx.beginPath();
-            ctx.arc(dx, ly, 8.5, 0, Math.PI * 2);
+            ctx.roundRect(dx - 30, pipeY - 34, 60, 22, 8);
             ctx.fill();
-            ctx.stroke();
+            ctx.fillStyle = '#F7C948';
+            ctx.font = '700 10px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(`⏱ ${curMs}ms`, dx, pipeY - 19);
+            ctx.textAlign = 'left';
           }
-        }
+        });
+
+        // Right Output Counter Bucket (proves Throughput!)
+        const bx = pipeX + pipeW + 26;
+        const bw = w - bx - 22;
+        ctx.fillStyle = '#141413';
+        ctx.beginPath();
+        ctx.roundRect(bx + 3, cy - 55, bw, 110, 14);
+        ctx.fill();
+        ctx.fillStyle = '#E3F7F4';
+        ctx.strokeStyle = '#141413';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(bx, cy - 58, bw, 110, 14);
+        ctx.fill();
+        ctx.stroke();
 
         ctx.fillStyle = '#141413';
-        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(`● Yellow drop = 1 request (Latency = speed left → right)`, w / 2, 22);
-        ctx.fillText(`Pipe height = ${lanes} parallel ${lanes === 1 ? 'lane' : 'lanes'} (Throughput = total drops / sec)`, w / 2, h - 12);
+        ctx.fillText('DELIVERED', bx + bw / 2, cy - 34);
+        ctx.font = '700 28px "Zimula", sans-serif';
+        ctx.fillText(String(delivered), bx + bw / 2, cy + 2);
+        ctx.fillStyle = '#138a7f';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(`~${lanes * speed * 1500} req/s`, bx + bw / 2, cy + 26);
+        ctx.fillStyle = '#4E4A44';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.fillText(`1 drop = ${lastTrackedMs}ms`, bx + bw / 2, cy + 42);
         ctx.textAlign = 'left';
 
         rafId = requestAnimationFrame(draw);

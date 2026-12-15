@@ -1115,252 +1115,88 @@ RazorpayCheckout.<span class="fn">open</span>(options);</pre>
     },
   },
 
-  // SLIDE 7: BRIDGE — ONE TAP, ONE HAPPY REQUEST (Leads smoothly into localhost vs 10 Lakh Users)
+  // SLIDE 7: BRIDGE — ZERO-JARGON STORY BRIDGE INTO PART 2 (INSIDE UBER)
   {
     id: 'one-happy-request',
     actIndex: 1,
-    actLabel: '01 → 02 · THE BRIDGE',
-    title: 'One tap, 42 milliseconds.',
-    steps: 2,
+    actLabel: '01 → 02 · THE JUMP',
+    title: 'Your app works for you. Now put a city on it.',
+    steps: 4,
     notes: '',
     render() {
+      const moments = [
+        {
+          step: 1,
+          bg: 'card-yellow',
+          badge: 'yellow',
+          tag: '10:00 PM · EDEN GARDENS',
+          icon: '🏏',
+          headline: '50,000 fans open Uber at once.',
+          body: 'The IPL match just ended. Everyone walks out of the gate in the same 5 minutes — and only 200 cabs are nearby.',
+        },
+        {
+          step: 2,
+          bg: 'card-rose',
+          badge: 'rose',
+          tag: 'OUTSIDE SOUTH CITY MALL',
+          icon: '🚕',
+          headline: 'Two people tap "Book" on the same cab.',
+          body: 'Both phones tap at the exact same split-second. Only one person can actually get into Driver Ramesh’s car.',
+        },
+        {
+          step: 3,
+          bg: 'card-teal',
+          badge: 'teal',
+          tag: 'KOLKATA AIRPORT',
+          icon: '✈️',
+          headline: '500 drivers wait outside arrivals.',
+          body: 'Some drivers have waited 2 hours. A brand-new cab just drove closer to the gate. Who should get the next ride?',
+        },
+      ];
+
       return `
-        <div class="slide" style="gap:16px;">
+        <div class="slide" style="gap:20px;">
           <div class="slide-head">
             <div>
-              <div class="kicker">HOW ONE TAP ACTUALLY WORKS</div>
-              <h2 class="title">One tap, <span class="hl-teal">42 milliseconds</span>.</h2>
-            </div>
-            <div class="row">
-              <span id="s7b-timer" class="badge">0 ms</span>
-              <button id="s7b-run-btn" class="btn btn-yellow">🚕 Tap "Book Cab"</button>
-            </div>
-          </div>
-
-          <canvas id="s7b-canvas" class="sim-canvas" style="height:255px;"></canvas>
-
-          <div class="grid-4" style="gap:12px;">
-            <div id="s7b-h1" class="hop-card">
-              <div class="mono small muted" style="font-weight:700;">01 · 0–11 ms</div>
-              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Phone sends request</div>
-              <div class="small muted">POST /book { pickup }</div>
-            </div>
-            <div id="s7b-h2" class="hop-card">
-              <div class="mono small muted" style="font-weight:700;">02 · 11–26 ms</div>
-              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Server checks DB + APIs</div>
-              <div class="small muted">Drivers DB + Maps/Razorpay</div>
-            </div>
-            <div id="s7b-h3" class="hop-card">
-              <div class="mono small muted" style="font-weight:700;">03 · 26–36 ms</div>
-              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Driver Ramesh matched</div>
-              <div class="small muted">4 mins away · ₹180 fare</div>
-            </div>
-            <div id="s7b-h4" class="hop-card">
-              <div class="mono small muted" style="font-weight:700;">04 · 36–42 ms</div>
-              <div style="font-family:var(--font-display); font-weight:700; margin-top:4px;">Phone screen updates</div>
-              <div class="small muted">✓ "Ramesh is on the way"</div>
+              <div class="kicker">FROM YOUR PHONE TO A REAL CITY</div>
+              <h2 class="title" style="font-size:clamp(2.2rem, 3.9vw, 3.5rem);">
+                Your app works for you.<br/>Now put a <span class="hl-yellow">city</span> on it.
+              </h2>
+              <p class="subtitle">
+                You know how to build an app and borrow the hard parts. Next: what breaks the second real crowds show up.
+              </p>
             </div>
           </div>
 
-          <div class="card card-yellow" data-step="2" style="padding:13px 22px; text-align:center;">
-            <span style="font-family:var(--font-display); font-size:1.2rem; font-weight:700;">
-              That was <u>1 person</u> on one computer. Next: what happens when 10 lakh people tap at once →
+          <div class="grid-3" style="gap:18px; align-items:stretch;">
+            ${moments
+              .map(
+                (m) => `
+              <div class="card ${m.bg} col" data-step="${m.step}" style="justify-content:space-between; min-height:235px;">
+                <div>
+                  <div class="between" style="margin-bottom:14px;">
+                    <span class="badge ${m.badge}">${m.tag}</span>
+                    <span style="font-size:1.65rem;">${m.icon}</span>
+                  </div>
+                  <h3 style="font-family:var(--font-display); font-size:1.38rem; line-height:1.18; margin:0 0 10px;">
+                    ${m.headline}
+                  </h3>
+                  <p class="small" style="margin:0; line-height:1.5; color:var(--ink-soft);">
+                    ${m.body}
+                  </p>
+                </div>
+              </div>`
+              )
+              .join('')}
+          </div>
+
+          <div class="card card-blue" data-step="4" style="padding:16px 24px; text-align:center;">
+            <span style="font-family:var(--font-display); font-size:1.25rem; font-weight:700;">
+              Making an app work for 1 person is coding. Making it survive a crowd is <u>System Design</u> →
             </span>
           </div>
         </div>
       `;
-    },
-    onEnter() {
-      const canvas = document.getElementById('s7b-canvas') as HTMLCanvasElement | null;
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
-
-      const dpr = window.devicePixelRatio || 1;
-      canvas.width = canvas.clientWidth * dpr;
-      canvas.height = canvas.clientHeight * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      let rafId = 0;
-      let tick = -1;
-      const TOTAL = 170;
-
-      const setHops = (phase: number) => {
-        for (let i = 1; i <= 4; i += 1) {
-          const el = document.getElementById(`s7b-h${i}`);
-          if (!el) continue;
-          el.classList.remove('active-hop', 'visited-hop');
-          if (phase === i) el.classList.add('active-hop');
-          else if (phase > i) el.classList.add('visited-hop');
-        }
-      };
-
-      const startTrace = () => {
-        tick = 0;
-        setHops(1);
-      };
-
-      document.getElementById('s7b-run-btn')?.addEventListener('click', startTrace);
-      (this as unknown as { _run?: () => void })._run = startTrace;
-
-      const drawNode = (x: number, y: number, w: number, h: number, title: string, sub: string, bg: string) => {
-        ctx.fillStyle = '#141413';
-        ctx.beginPath();
-        ctx.roundRect(x - w / 2 + 3, y - h / 2 + 3, w, h, 14);
-        ctx.fill();
-
-        ctx.fillStyle = bg;
-        ctx.strokeStyle = '#141413';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(x - w / 2, y - h / 2, w, h, 14);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.fillStyle = '#141413';
-        ctx.font = '700 12.5px "Zimula", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(title, x, y - 3);
-        ctx.fillStyle = '#4E4A44';
-        ctx.font = '600 10px "JetBrains Mono", monospace';
-        ctx.fillText(sub, x, y + 14);
-        ctx.textAlign = 'left';
-      };
-
-      const drawOrb = (x: number, y: number, color: string, label?: string) => {
-        ctx.fillStyle = color;
-        ctx.strokeStyle = '#141413';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, y, 8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-        if (label) {
-          ctx.fillStyle = '#141413';
-          ctx.font = '700 9.5px "JetBrains Mono", monospace';
-          ctx.textAlign = 'center';
-          ctx.fillText(label, x, y - 14);
-          ctx.textAlign = 'left';
-        }
-      };
-
-      const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-
-      const draw = () => {
-        const w = canvas.clientWidth;
-        const h = canvas.clientHeight;
-        ctx.clearRect(0, 0, w, h);
-
-        if (tick >= 0 && tick < TOTAL) {
-          tick += 1;
-        }
-
-        const prog = tick < 0 ? 0 : tick / TOTAL;
-        const ms = tick < 0 ? 0 : Math.min(42, Math.round(prog * 42));
-        const timerEl = document.getElementById('s7b-timer');
-        if (timerEl) {
-          timerEl.textContent = tick >= TOTAL ? '42 ms ✓' : `${ms} ms`;
-          timerEl.className = tick >= TOTAL ? 'badge teal' : 'badge';
-        }
-
-        if (tick >= 0) {
-          if (prog < 0.25) setHops(1);
-          else if (prog < 0.52) setHops(2);
-          else if (prog < 0.76) setHops(3);
-          else if (prog < 1) setHops(4);
-          else setHops(5);
-        }
-
-        const pX = w * 0.13;
-        const sX = w * 0.46;
-        const rX = w * 0.83;
-        const midY = h * 0.5;
-        const topY = h * 0.26;
-        const botY = h * 0.74;
-
-        // Wires
-        ctx.strokeStyle = 'rgba(20,20,19,0.22)';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(pX + 76, midY);
-        ctx.lineTo(sX - 84, midY);
-        ctx.moveTo(sX + 84, midY);
-        ctx.lineTo(rX - 88, topY);
-        ctx.moveTo(sX + 84, midY);
-        ctx.lineTo(rX - 88, botY);
-        ctx.stroke();
-
-        // Node highlights
-        const phoneDone = tick >= TOTAL;
-        const serverActive = prog >= 0.22 && prog <= 0.8;
-        const backendActive = prog >= 0.45 && prog <= 0.62;
-
-        drawNode(
-          pX,
-          midY,
-          152,
-          68,
-          phoneDone ? '✓ Ramesh · 4 min' : '📱 Your Phone',
-          phoneDone ? 'Booking confirmed' : 'React Native UI',
-          phoneDone ? '#E3F7F4' : '#FEF6D8'
-        );
-        drawNode(
-          sX,
-          midY,
-          168,
-          68,
-          '🖥️ Your Server',
-          'localhost / rented box',
-          serverActive ? '#EEF2FF' : '#FFFFFF'
-        );
-        drawNode(
-          rX,
-          topY,
-          176,
-          60,
-          '🗄️ Database',
-          'Drivers & Trips',
-          backendActive ? '#FEF6D8' : '#FFFFFF'
-        );
-        drawNode(
-          rX,
-          botY,
-          176,
-          60,
-          '🔌 Borrowed APIs',
-          'Maps + Razorpay',
-          backendActive ? '#FDEBF3' : '#FFFFFF'
-        );
-
-        // Moving packets
-        if (tick >= 0 && tick < TOTAL) {
-          if (prog < 0.25) {
-            const t = prog / 0.25;
-            drawOrb(lerp(pX + 76, sX - 84, t), midY, '#F7C948', 'POST /book');
-          } else if (prog < 0.52) {
-            const t = (prog - 0.25) / 0.27;
-            drawOrb(lerp(sX + 84, rX - 88, t), lerp(midY, topY, t), '#8FA8FF', 'find driver');
-            drawOrb(lerp(sX + 84, rX - 88, t), lerp(midY, botY, t), '#F05D9B', 'ETA + ₹180');
-          } else if (prog < 0.76) {
-            const t = (prog - 0.52) / 0.24;
-            drawOrb(lerp(rX - 88, sX + 84, t), lerp(topY, midY, t), '#1BA89B', 'Ramesh ✓');
-            drawOrb(lerp(rX - 88, sX + 84, t), lerp(botY, midY, t), '#1BA89B', '4 min ✓');
-          } else {
-            const t = (prog - 0.76) / 0.24;
-            drawOrb(lerp(sX - 84, pX + 76, t), midY, '#1BA89B', '200 OK · 42ms');
-          }
-        }
-
-        rafId = requestAnimationFrame(draw);
-      };
-      draw();
-      (this as unknown as { _cleanup?: () => void })._cleanup = () => cancelAnimationFrame(rafId);
-    },
-    onStep(step) {
-      if (step === 1) (this as unknown as { _run?: () => void })._run?.();
-    },
-    onLeave() {
-      (this as unknown as { _cleanup?: () => void })._cleanup?.();
     },
   },
 ];
