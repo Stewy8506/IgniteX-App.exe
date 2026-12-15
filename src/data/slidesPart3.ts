@@ -1,0 +1,633 @@
+import type { SlideDef } from './types';
+
+export const slidesPart3: SlideDef[] = [
+  // SLIDE 13: BUILD A SCREEN — TIMER SCREEN FROM SCRATCH
+  {
+    id: 'build-timer-screen',
+    actIndex: 3,
+    actLabel: '03 / BUILD A SCREEN',
+    title: 'Build a Timer Screen from Scratch',
+    steps: 4,
+    notes:
+      'Hands-on time! Have everyone build this Timer Screen in React Native / Expo. Demo the working phone mockup on the right (Start / Pause / Lap / Reset) and unlock the 4 steps one by one.',
+    render() {
+      return `
+        <div class="slide">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">HANDS-ON CHALLENGE</div>
+              <h2 class="title">Build a <span class="hl-teal">Timer Screen</span> from Scratch</h2>
+              <p class="subtitle">Open Expo / React Native — build the live working screen on the right in 4 clean steps.</p>
+            </div>
+            <span class="badge yellow">LIVE CODING · 15 MIN</span>
+          </div>
+
+          <div class="grid-2-wide">
+            <div class="col">
+              <div class="card" data-step="1">
+                <div class="between"><span class="badge blue">01 · UI LAYOUT</span><span class="mono small muted">View · Text · Pressable</span></div>
+                <p class="small muted mt-sm" style="margin-bottom:0;">Center a bold monospace <code>00:00.0</code> display with <strong>Start/Pause</strong>, <strong>Lap</strong>, and <strong>Reset</strong> buttons.</p>
+              </div>
+              <div class="card" data-step="2">
+                <div class="between"><span class="badge yellow">02 · STATE</span><span class="mono small muted">useState()</span></div>
+                <p class="small muted mt-sm" style="margin-bottom:0;">Track <code>elapsedMs</code> (number), <code>isRunning</code> (boolean), and <code>laps</code> (string[]).</p>
+              </div>
+              <div class="card" data-step="3">
+                <div class="between"><span class="badge rose">03 · TICK LOOP</span><span class="mono small muted">useEffect + setInterval</span></div>
+                <p class="small muted mt-sm" style="margin-bottom:0;">When <code>isRunning</code> is true, tick every <code>100ms</code> via <code>setElapsed(p =&gt; p + 100)</code>.</p>
+              </div>
+              <div class="card card-teal" data-step="4">
+                <div class="between"><span class="badge teal">04 · CLEANUP</span><span class="mono small">return () =&gt; clearInterval(id)</span></div>
+                <p class="small muted mt-sm" style="margin-bottom:0;">Always clear the interval on pause/unmount to prevent zombie timers &amp; memory leaks.</p>
+              </div>
+            </div>
+
+            <div class="phone">
+              <div class="phone-pill"></div>
+              <div class="mono small muted" style="text-align:center;">TARGET OUTPUT (TRY IT!)</div>
+              <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;">
+                <div id="s13-ring" style="width:166px; height:166px; border-radius:50%; border:3px solid var(--ink); background:var(--yellow-soft); box-shadow:4px 4px 0 var(--ink); display:flex; flex-direction:column; align-items:center; justify-content:center;">
+                  <div id="s13-disp" class="mono" style="font-size:2rem; font-weight:700;">00:00.0</div>
+                  <div id="s13-lbl" class="mono small muted">PAUSED</div>
+                </div>
+
+                <div class="row" style="justify-content:center;">
+                  <button id="s13-toggle" class="btn btn-yellow">▶ Start</button>
+                  <button id="s13-lap" class="btn">🏁 Lap</button>
+                  <button id="s13-reset" class="btn">↺ Reset</button>
+                </div>
+
+                <div id="s13-laps" class="mono small muted" style="width:100%; max-height:84px; overflow-y:auto; text-align:center;">
+                  No laps recorded yet.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      let elapsed = 0;
+      let running = false;
+      let timerId: number | null = null;
+      const laps: string[] = [];
+
+      const fmt = (ms: number) => {
+        const m = Math.floor(ms / 60000);
+        const s = Math.floor((ms % 60000) / 1000);
+        const t = Math.floor((ms % 1000) / 100);
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${t}`;
+      };
+
+      const render = () => {
+        const d = document.getElementById('s13-disp');
+        const l = document.getElementById('s13-lbl');
+        const r = document.getElementById('s13-ring');
+        const b = document.getElementById('s13-toggle');
+        if (!d || !l || !r || !b) return;
+        d.textContent = fmt(elapsed);
+        l.textContent = running ? 'RUNNING' : 'PAUSED';
+        r.style.background = running ? 'var(--teal-soft)' : 'var(--yellow-soft)';
+        b.textContent = running ? '⏸ Pause' : '▶ Start';
+        b.className = running ? 'btn btn-teal' : 'btn btn-yellow';
+      };
+
+      const renderLaps = () => {
+        const box = document.getElementById('s13-laps');
+        if (!box) return;
+        box.innerHTML = laps.length
+          ? laps.map((x, i) => `<div>Lap ${laps.length - i}: <strong>${x}</strong></div>`).join('')
+          : 'No laps recorded yet.';
+      };
+
+      document.getElementById('s13-toggle')?.addEventListener('click', () => {
+        running = !running;
+        if (running) {
+          timerId = window.setInterval(() => {
+            elapsed += 100;
+            render();
+          }, 100);
+        } else if (timerId !== null) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+        render();
+      });
+
+      document.getElementById('s13-lap')?.addEventListener('click', () => {
+        if (elapsed === 0) return;
+        laps.unshift(fmt(elapsed));
+        renderLaps();
+      });
+
+      document.getElementById('s13-reset')?.addEventListener('click', () => {
+        running = false;
+        if (timerId !== null) clearInterval(timerId);
+        timerId = null;
+        elapsed = 0;
+        laps.length = 0;
+        render();
+        renderLaps();
+      });
+
+      (this as unknown as { _cleanup?: () => void })._cleanup = () => {
+        if (timerId !== null) clearInterval(timerId);
+      };
+    },
+    onLeave() {
+      (this as unknown as { _cleanup?: () => void })._cleanup?.();
+    },
+  },
+
+  // SLIDE 14: TIMER SCREEN REFERENCE CODE
+  {
+    id: 'timer-code-hints',
+    actIndex: 3,
+    actLabel: '03 / BUILD A SCREEN',
+    title: 'Timer Screen: Code Checkpoints',
+    steps: 1,
+    notes: 'Switch tabs live if attendees get stuck on layout, hooks, or cleanup.',
+    render() {
+      return `
+        <div class="slide">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">LIVE CHECKPOINTS</div>
+              <h2 class="title">Timer Screen <span class="hl-blue">Reference Code</span></h2>
+              <p class="subtitle">Reveal one tab at a time so nobody gets spoiled upfront.</p>
+            </div>
+            <div class="row">
+              <button class="btn btn-yellow s14-tab" data-tab="0">01. Skeleton</button>
+              <button class="btn s14-tab" data-tab="1">02. State &amp; Effect</button>
+              <button class="btn s14-tab" data-tab="2">03. Full Solution</button>
+              <button id="s14-copy" class="btn">📋 Copy</button>
+            </div>
+          </div>
+
+          <pre id="s14-code" class="code-box" style="font-size:0.84rem; max-height:445px; overflow-y:auto;"></pre>
+        </div>
+      `;
+    },
+    onEnter() {
+      const snippets = [
+`import { View, Text, Pressable, StyleSheet } from 'react-native';
+
+export default function TimerScreen() {
+  return (
+    <View style={styles.container}>
+      <Text style={styles.time}>00:00.0</Text>
+      <Pressable style={styles.btn}>
+        <Text style={styles.btnText}>Start</Text>
+      </Pressable>
+    </View>
+  );
+}`,
+`import { useState, useEffect } from 'react';
+
+const [elapsedMs, setElapsedMs] = useState(0);
+const [isRunning, setIsRunning] = useState(false);
+
+useEffect(() => {
+  if (!isRunning) return;
+
+  const id = setInterval(() => {
+    setElapsedMs((prev) => prev + 100); // avoids stale closure!
+  }, 100);
+
+  return () => clearInterval(id); // critical cleanup!
+}, [isRunning]);`,
+`import { useState, useEffect } from 'react';
+import { View, Text, Pressable, StyleSheet } from 'react-native';
+
+export default function TimerScreen() {
+  const [ms, setMs] = useState(0);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => setMs((p) => p + 100), 100);
+    return () => clearInterval(id);
+  }, [running]);
+
+  const mins = String(Math.floor(ms / 60000)).padStart(2, '0');
+  const secs = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0');
+  const tenths = Math.floor((ms % 1000) / 100);
+
+  return (
+    <View style={styles.container}>
+      <Text style={styles.time}>{mins}:{secs}.{tenths}</Text>
+      <View style={styles.row}>
+        <Pressable onPress={() => setRunning((r) => !r)} style={styles.btn}>
+          <Text style={styles.btnText}>{running ? 'Pause' : 'Start'}</Text>
+        </Pressable>
+        <Pressable onPress={() => { setRunning(false); setMs(0); }} style={styles.btn}>
+          <Text style={styles.btnText}>Reset</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}`,
+      ];
+      let active = 0;
+      const code = document.getElementById('s14-code');
+      const setTab = (i: number) => {
+        active = i;
+        if (code) code.textContent = snippets[i];
+        document.querySelectorAll<HTMLElement>('.s14-tab').forEach((b) => {
+          b.className = Number(b.dataset.tab) === i ? 'btn btn-yellow s14-tab' : 'btn s14-tab';
+        });
+      };
+      document.querySelectorAll<HTMLElement>('.s14-tab').forEach((b) => {
+        b.addEventListener('click', () => setTab(Number(b.dataset.tab)));
+      });
+      document.getElementById('s14-copy')?.addEventListener('click', () => {
+        navigator.clipboard?.writeText(snippets[active]);
+        const btn = document.getElementById('s14-copy');
+        if (btn) {
+          btn.textContent = '✓ Copied';
+          setTimeout(() => { btn.textContent = '📋 Copy'; }, 1200);
+        }
+      });
+      setTab(0);
+    },
+  },
+
+  // SLIDE 15: WHICH AI TO USE — THE F*** AROUND & FIND OUT GRAPH (21 TOOLS!)
+  {
+    id: 'ai-fafo-graph',
+    actIndex: 4,
+    actLabel: '04 / BUILD WITH AI',
+    title: 'Which AI to Use? — The F*** Around & Find Out Graph',
+    steps: 2,
+    notes:
+      'Step 1 shows the 4 core anchors (OpenCode dead-center, Qoder high FA / low FO, Cursor lower FA / high FO, OpenRouter cornermost max FA & max FO). Step 2 unleashes all 21 tools! Click any pill for the verdict.',
+    render() {
+      return `
+        <div class="slide">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">01 · THE AI TOOL LANDSCAPE</div>
+              <h2 class="title">The <span class="hl-rose">F*** Around</span> &amp; <span class="hl-yellow">Find Out</span> Graph</h2>
+              <p class="subtitle">Click any tool to read the honest verdict. Press <kbd>Space</kbd> to expand all 21 tools.</p>
+            </div>
+            <div class="row">
+              <button class="btn btn-yellow s15-flt" data-cat="anchors">★ Core 4</button>
+              <button class="btn s15-flt" data-cat="all">All 21</button>
+              <button class="btn s15-flt" data-cat="IDE">IDEs</button>
+              <button class="btn s15-flt" data-cat="CLI">CLI / Agents</button>
+              <button class="btn s15-flt" data-cat="API">APIs / Local</button>
+            </div>
+          </div>
+
+          <div class="fafo-grid">
+            <div id="s15-plot" class="fafo-plot">
+              <div style="position:absolute; left:50%; top:0; bottom:0; width:1.5px; background:rgba(20,20,19,0.18);"></div>
+              <div style="position:absolute; top:50%; left:0; right:0; height:1.5px; background:rgba(20,20,19,0.18);"></div>
+
+              <div class="fafo-q" style="top:44px; left:18px;">SAFE &amp; PRODUCTIVE</div>
+              <div class="fafo-q" style="top:44px; right:18px;">MAX POWER · MAX CHAOS</div>
+              <div class="fafo-q" style="bottom:44px; left:18px;">TRAINING WHEELS</div>
+              <div class="fafo-q" style="bottom:44px; right:18px;">CHAOS · LOW SIGNAL</div>
+
+              <div class="fafo-ax-y">↑ FIND OUT (REAL OUTPUT)</div>
+              <div class="fafo-ax-x">F*** AROUND (TINKERING / CHAOS) →</div>
+            </div>
+
+            <div class="card card-yellow col" style="justify-content:space-between;">
+              <div>
+                <div class="between">
+                  <span id="s15-cat" class="badge ink">★ CORE · CLI</span>
+                  <span id="s15-coords" class="mono small">FA 50 · FO 55</span>
+                </div>
+                <h2 id="s15-name" style="margin:14px 0 8px; font-family:var(--font-display); font-size:1.85rem;">OpenCode</h2>
+                <p id="s15-desc" style="margin:0; line-height:1.55; color:var(--ink-soft); font-size:0.95rem;">
+                  Right in the sweet-spot middle. Open-source terminal agent — solid power, clean UX, hackable without burning your afternoon.
+                </p>
+              </div>
+
+              <div class="col" style="gap:10px;">
+                <div class="card-flat" style="padding:12px 14px;">
+                  <div class="stat-k">Best For</div>
+                  <div id="s15-best" class="small" style="margin-top:4px; font-weight:600;">Daily terminal coding with model flexibility.</div>
+                </div>
+                <div class="row" style="justify-content:space-between;">
+                  <span class="badge blue">IDE</span>
+                  <span class="badge teal">CLI</span>
+                  <span class="badge yellow">Web</span>
+                  <span class="badge rose">API</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const swatch: Record<string, string> = { IDE: '#8FA8FF', CLI: '#1BA89B', Web: '#F7C948', API: '#F05D9B' };
+      const tools = [
+        { name: 'OpenCode', x: 50, y: 55, cat: 'CLI', anchor: true, desc: 'Right in the sweet-spot middle. Open-source terminal agent — solid power, clean UX, hackable without burning your afternoon.', best: 'Daily terminal coding with model flexibility.' },
+        { name: 'Qoder', x: 74, y: 26, cat: 'IDE', anchor: true, desc: 'More F*** Around, less Find Out. Lots of flashy autonomous knobs, frequent "wait why did it rewrite 14 files?" detours.', best: 'Experimenting — keep git commit handy.' },
+        { name: 'Cursor', x: 34, y: 72, cat: 'IDE', anchor: true, desc: 'Less F*** Around, high Find Out. Reliable daily-driver IDE with Tab autocomplete, Composer, and sensible guardrails.', best: 'Shipping production features fast with low friction.' },
+        { name: 'OpenRouter', x: 93, y: 92, cat: 'API', anchor: true, desc: 'Cornermost of MOST F*** Around & MOST Find Out. 300+ models over one raw API — unlimited ceiling if you build your own harness, unlimited footguns if you don\'t.', best: 'Custom agents, model routing, and power users.' },
+
+        { name: 'Claude Code', x: 43, y: 88, cat: 'CLI', desc: 'Terminal-native surgical beast. Low setup friction, absurdly strong multi-file reasoning and refactoring.', best: 'Deep repo work, debugging, and architecture refactors.' },
+        { name: 'Antigravity', x: 38, y: 81, cat: 'IDE', desc: 'Agent-first IDE with built-in terminal and browser verification — high real output with strong guardrails.', best: 'End-to-end feature building & visual verification.' },
+        { name: 'Codex CLI', x: 53, y: 79, cat: 'CLI', desc: 'Sandboxed CLI coding agent with clean diffs and strong reasoning.', best: 'Scoped engineering tasks directly in your repo.' },
+        { name: 'Windsurf', x: 26, y: 63, cat: 'IDE', desc: 'Polished Cascade agentic IDE; smooth onboarding, slightly tighter rails than CLI agents.', best: 'Devs migrating from VS Code wanting agent flows.' },
+        { name: 'GitHub Copilot', x: 14, y: 46, cat: 'IDE', desc: 'Safe inline autocomplete. Rarely breaks your codebase, rarely solves big architectural problems alone.', best: 'Boilerplate speed-ups in enterprise repos.' },
+        { name: 'ChatGPT Web', x: 11, y: 31, cat: 'Web', desc: 'Classic copy-paste loop. Zero repo awareness, great for brainstorming and quick explanations.', best: 'Learning concepts and one-off scripts.' },
+        { name: 'Lovable', x: 17, y: 40, cat: 'Web', desc: 'Prompt-to-deployed-app in 60 seconds. Magic for MVPs, hits a wall once custom backend logic grows.', best: 'Hackathon landing pages & quick demos.' },
+        { name: 'Bolt.new', x: 24, y: 36, cat: 'Web', desc: 'Instant in-browser WebContainers. Super fun until package versions fight each other.', best: 'Rapid UI prototypes without local setup.' },
+        { name: 'v0', x: 21, y: 53, cat: 'Web', desc: 'Laser-focused on clean React/Tailwind UI components with surprisingly low chaos.', best: 'Generating polished UI blocks fast.' },
+        { name: 'Replit Agent', x: 31, y: 43, cat: 'Web', desc: 'Cloud IDE + hosting + agent in one box. Great zero-config start, less low-level control.', best: 'Weekend web apps deployed from a browser.' },
+        { name: 'Cline / Roo', x: 61, y: 71, cat: 'IDE', desc: 'BYO API key inside VS Code. Huge flexibility and power — just keep an eye on your token meter!', best: 'Power users who want transparent VS Code agents.' },
+        { name: 'Aider', x: 65, y: 78, cat: 'CLI', desc: 'Git-native terminal legend. Pure diffs, auto-commits, rewards engineers who already know Git cold.', best: 'Clean, disciplined CLI pair-programming.' },
+        { name: 'Trae', x: 62, y: 34, cat: 'IDE', desc: 'Glossy AI IDE with generous free tiers; fun to poke at, uneven on tricky multi-file bugs.', best: 'Trying free-tier agent workflows.' },
+        { name: 'Devin', x: 79, y: 45, cat: 'CLI', desc: 'Cloud autonomous SWE. Can knock out well-specced tickets, can also wander off into the woods.', best: 'Async well-defined backlog tickets.' },
+        { name: 'Ollama / MLX', x: 81, y: 67, cat: 'API', desc: 'Run local open-weights models offline on Apple Silicon. $0 API bill, lots of quantization tinkering.', best: 'Privacy, offline hacking, and local experimentation.' },
+        { name: 'LiteLLM / Custom', x: 87, y: 83, cat: 'API', desc: 'Build your own multi-provider proxy, fallbacks, and tool harness. You own the magic and the bugs.', best: 'Production AI infra & custom agent builders.' },
+        { name: 'AutoGPT Clones', x: 88, y: 15, cat: 'CLI', desc: 'Peak F*** Around, near-zero Find Out. Burns $12 in an infinite loop planning how to plan.', best: 'Comedy and learning why bounded loops matter.' },
+      ];
+
+      const plot = document.getElementById('s15-plot');
+      if (!plot) return;
+
+      const selectTool = (t: (typeof tools)[number], el: HTMLButtonElement) => {
+        plot.querySelectorAll('.fafo-dot-btn').forEach((n) => n.classList.remove('selected'));
+        el.classList.add('selected');
+        const set = (id: string, val: string) => {
+          const node = document.getElementById(id);
+          if (node) node.textContent = val;
+        };
+        set('s15-name', t.name);
+        set('s15-cat', t.anchor ? `★ CORE · ${t.cat}` : t.cat);
+        set('s15-coords', `FA ${t.x} · FO ${t.y}`);
+        set('s15-desc', t.desc);
+        set('s15-best', t.best);
+      };
+
+      const nodes = tools.map((t) => {
+        const btn = document.createElement('button');
+        btn.className = `fafo-dot-btn ${t.anchor ? 'anchor' : ''}`;
+        btn.style.left = `${6 + t.x * 0.88}%`;
+        btn.style.bottom = `${10 + t.y * 0.8}%`;
+        btn.innerHTML = `<span class="fafo-swatch" style="background:${swatch[t.cat]};"></span>${t.name}`;
+        btn.addEventListener('click', () => selectTool(t, btn));
+        plot.appendChild(btn);
+        return { t, btn };
+      });
+
+      const applyFilter = (cat: string) => {
+        document.querySelectorAll<HTMLElement>('.s15-flt').forEach((b) => {
+          b.className = b.dataset.cat === cat ? 'btn btn-yellow s15-flt' : 'btn s15-flt';
+        });
+        nodes.forEach(({ t, btn }) => {
+          const show = cat === 'all' || (cat === 'anchors' ? Boolean(t.anchor) : t.cat === cat);
+          btn.classList.toggle('dimmed', !show);
+        });
+      };
+
+      document.querySelectorAll<HTMLElement>('.s15-flt').forEach((b) => {
+        b.addEventListener('click', () => applyFilter(b.dataset.cat || 'all'));
+      });
+      (this as unknown as { _filter?: (c: string) => void })._filter = applyFilter;
+      applyFilter('anchors');
+      selectTool(tools[0], nodes[0].btn);
+    },
+    onStep(step) {
+      (this as unknown as { _filter?: (c: string) => void })._filter?.(step >= 2 ? 'all' : 'anchors');
+    },
+  },
+
+  // SLIDE 16: HOW TO PROMPT — NO "BUILD ME INSTAGRAM"
+  {
+    id: 'how-to-prompt',
+    actIndex: 4,
+    actLabel: '04 / BUILD WITH AI',
+    title: 'How to Prompt (No "Build Me Instagram")',
+    steps: 4,
+    notes:
+      'Step through with Spacebar to transform "build me instagram" into a surgical engineering prompt and watch Output Quality climb from 12% to 96%.',
+    render() {
+      return `
+        <div class="slide">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">02 · PROMPTING LIKE AN ENGINEER</div>
+              <h2 class="title">No <span class="hl-rose">"Build Me Instagram"</span></h2>
+              <p class="subtitle">Vague prompts produce bloated spaghetti. Press <kbd>Space</kbd> to layer constraints one by one.</p>
+            </div>
+            <span id="s16-score" class="badge rose">QUALITY: 12%</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="card col">
+              <div class="between">
+                <span class="badge ink">LIVE PROMPT SPEC</span>
+                <span id="s16-lvl" class="mono small muted">Level 0 / 4</span>
+              </div>
+              <pre id="s16-box" class="code-box" style="white-space:pre-wrap; min-height:245px;"></pre>
+              <div style="height:12px; background:var(--mat); border:2px solid var(--ink); border-radius:99px; overflow:hidden;">
+                <div id="s16-bar" style="width:12%; height:100%; background:var(--rose); transition:all 0.35s ease;"></div>
+              </div>
+            </div>
+
+            <div class="col">
+              <div class="card" data-step="1">
+                <span class="badge blue">+1 · EXACT STACK &amp; FILE</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">Name the framework, TypeScript types, and exact file path so AI doesn't invent 6 random libraries.</p>
+              </div>
+              <div class="card" data-step="2">
+                <span class="badge yellow">+2 · SINGLE SCOPED FEATURE</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">Never ask for a whole app. Ask for <em>one component</em> (e.g., PostCard with optimistic like).</p>
+              </div>
+              <div class="card" data-step="3">
+                <span class="badge teal">+3 · DATA SHAPE &amp; EDGE CASES</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">Specify loading, empty, error states, and exact JSON props.</p>
+              </div>
+              <div class="card card-yellow" data-step="4">
+                <span class="badge ink">+4 · CONSTRAINTS (WHAT NOT TO DO)</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">"Zero new packages. Under 110 lines. Don't touch auth." Constraints produce clean diffs.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const levels = [
+        { s: 12, c: 'var(--rose)', b: 'badge rose', t: '"build me instagram"\n\n// Output: 1,400 lines of broken mock code, fake Firebase keys, crashes on launch.' },
+        { s: 38, c: 'var(--yellow)', b: 'badge yellow', t: 'Stack: React Native (Expo SDK 52) + TypeScript.\nFile: src/components/PostCard.tsx\nTask: Build a single photo post card.' },
+        { s: 64, c: 'var(--blue)', b: 'badge blue', t: 'Stack: React Native (Expo) + TypeScript.\nFile: src/components/PostCard.tsx\nTask: Build a Photo PostCard with double-tap heart animation and optimistic like toggle.' },
+        { s: 84, c: 'var(--teal)', b: 'badge teal', t: 'Stack: React Native (Expo) + TypeScript.\nFile: src/components/PostCard.tsx\nProps: { id, author, imageUrl, likeCount, isLiked, onToggleLike }\nEdge cases: Show skeleton while image loads; rollback like if onToggleLike() rejects.' },
+        { s: 96, c: 'var(--teal)', b: 'badge teal', t: 'Stack: React Native (Expo) + TypeScript.\nFile: src/components/PostCard.tsx\nProps: { id, author, imageUrl, likeCount, isLiked, onToggleLike }\nEdge cases: Skeleton loader + rollback on failure.\nConstraints: Only react-native StyleSheet, zero new packages, <110 lines, don\'t touch other files.' },
+      ];
+      const setLevel = (n: number) => {
+        const l = levels[Math.max(0, Math.min(4, n))];
+        const box = document.getElementById('s16-box');
+        const sc = document.getElementById('s16-score');
+        const lv = document.getElementById('s16-lvl');
+        const bar = document.getElementById('s16-bar');
+        if (box) box.textContent = l.t;
+        if (sc) { sc.textContent = `QUALITY: ${l.s}%`; sc.className = l.b; }
+        if (lv) lv.textContent = `Level ${Math.min(4, n)} / 4`;
+        if (bar) { bar.style.width = `${l.s}%`; bar.style.background = l.c; }
+      };
+      (this as unknown as { _lvl?: (n: number) => void })._lvl = setLevel;
+      setLevel(0);
+    },
+    onStep(step) {
+      (this as unknown as { _lvl?: (n: number) => void })._lvl?.(step);
+    },
+  },
+
+  // SLIDE 17: READING & FIXING WHAT AI WRITES
+  {
+    id: 'reading-ai-code',
+    actIndex: 4,
+    actLabel: '04 / BUILD WITH AI',
+    title: 'Reading & Fixing What AI Writes',
+    steps: 3,
+    notes:
+      'Ask the room to spot both subtle bugs in this AI-generated TimerScreen before pressing Space: (1) stale closure on seconds + 1, (2) missing clearInterval cleanup.',
+    render() {
+      return `
+        <div class="slide">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">03 · ALWAYS READ THE DIFF</div>
+              <h2 class="title">Spot the <span class="hl-rose">AI Bugs</span> in Our Timer</h2>
+              <p class="subtitle">Compiles cleanly with zero TypeScript errors — and breaks in production. Can you spot both?</p>
+            </div>
+            <div class="row">
+              <button id="s17-buggy" class="btn btn-rose">🐛 AI First Draft</button>
+              <button id="s17-fixed" class="btn">✅ Reviewed &amp; Fixed</button>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <pre id="s17-code" class="code-box" style="font-size:0.84rem; line-height:1.65;"></pre>
+
+            <div class="col">
+              <div class="card card-rose" data-step="1">
+                <span class="badge rose">BUG #1 · STALE CLOSURE</span>
+                <p class="small mt-sm" style="margin-bottom:0;">
+                  <code>setSeconds(seconds + 1)</code> traps <code>seconds = 0</code> forever — timer freezes at <code>0 → 1 → 1 → 1...</code>
+                </p>
+              </div>
+              <div class="card card-yellow" data-step="2">
+                <span class="badge yellow">BUG #2 · MEMORY LEAK</span>
+                <p class="small mt-sm" style="margin-bottom:0;">
+                  No <code>clearInterval(id)</code>! Pausing doesn't stop the tick, and tapping Start 3 times makes it run at <strong>3× speed</strong>.
+                </p>
+              </div>
+              <div class="card card-teal" data-step="3">
+                <span class="badge teal">THE TAKEAWAY</span>
+                <p class="small mt-sm" style="margin-bottom:0;">
+                  AI writes code 10× faster — so <strong>reading code &amp; understanding state</strong> is now your real superpower.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+    onEnter() {
+      const buggy = `<span class="code-line"><span class="kw">const</span> [seconds, setSeconds] = <span class="fn">useState</span>(<span class="num">0</span>);</span><span class="code-line"><span class="kw">const</span> [running, setRunning] = <span class="fn">useState</span>(<span class="kw">false</span>);</span><span class="code-line"></span><span class="code-line"><span class="fn">useEffect</span>(() =&gt; {</span><span class="code-line">  <span class="kw">if</span> (running) {</span><span class="code-line bug">    <span class="fn">setInterval</span>(() =&gt; {</span><span class="code-line bug">      <span class="fn">setSeconds</span>(seconds + <span class="num">1</span>); <span class="cm">// 💥 Stale closure!</span></span><span class="code-line bug">    }, <span class="num">1000</span>); <span class="cm">// 💥 Never cleared!</span></span><span class="code-line">  }</span><span class="code-line">}, [running]);</span>`;
+      const fixed = `<span class="code-line"><span class="kw">const</span> [seconds, setSeconds] = <span class="fn">useState</span>(<span class="num">0</span>);</span><span class="code-line"><span class="kw">const</span> [running, setRunning] = <span class="fn">useState</span>(<span class="kw">false</span>);</span><span class="code-line"></span><span class="code-line"><span class="fn">useEffect</span>(() =&gt; {</span><span class="code-line">  <span class="kw">if</span> (!running) <span class="kw">return</span>;</span><span class="code-line fix">  <span class="kw">const</span> id = <span class="fn">setInterval</span>(() =&gt; {</span><span class="code-line fix">    <span class="fn">setSeconds</span>((prev) =&gt; prev + <span class="num">1</span>); <span class="cm">// ✓ Fresh state</span></span><span class="code-line fix">  }, <span class="num">1000</span>);</span><span class="code-line fix">  <span class="kw">return</span> () =&gt; <span class="fn">clearInterval</span>(id); <span class="cm">// ✓ Zero leaks</span></span><span class="code-line">}, [running]);</span>`;
+
+      const setMode = (isFixed: boolean) => {
+        const el = document.getElementById('s17-code');
+        const b1 = document.getElementById('s17-buggy');
+        const b2 = document.getElementById('s17-fixed');
+        if (el) el.innerHTML = isFixed ? fixed : buggy;
+        if (b1) b1.className = !isFixed ? 'btn btn-rose' : 'btn';
+        if (b2) b2.className = isFixed ? 'btn btn-teal' : 'btn';
+      };
+      document.getElementById('s17-buggy')?.addEventListener('click', () => setMode(false));
+      document.getElementById('s17-fixed')?.addEventListener('click', () => setMode(true));
+      (this as unknown as { _mode?: (f: boolean) => void })._mode = setMode;
+      setMode(false);
+    },
+    onStep(step) {
+      (this as unknown as { _mode?: (f: boolean) => void })._mode?.(step >= 3);
+    },
+  },
+
+  // SLIDE 18: DEBUGGING LOOP
+  {
+    id: 'debugging-loop',
+    actIndex: 4,
+    actLabel: '04 / BUILD WITH AI',
+    title: 'Debugging Like an Engineer',
+    steps: 4,
+    notes:
+      'Close with the 4-step debugging loop: Reproduce → Read the actual stack trace → Isolate minimal context → Verify the git diff.',
+    render() {
+      return `
+        <div class="slide">
+          <div class="slide-head">
+            <div>
+              <div class="kicker">04 · THE DEBUGGING LOOP</div>
+              <h2 class="title">Stop Pasting <span class="hl-rose">"it broke, fix pls"</span></h2>
+              <p class="subtitle">Four surgical steps that solve 95% of bugs in 3 minutes instead of 3 hours.</p>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card" data-step="1">
+              <div class="between"><span class="badge blue">01 · REPRODUCE</span><span class="mono small muted">Deterministic</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Make it fail on command</h3>
+              <p class="small muted" style="margin:0;">If you can't trigger the bug reliably, neither you nor AI can prove it's actually fixed.</p>
+            </div>
+
+            <div class="card" data-step="2">
+              <div class="between"><span class="badge yellow">02 · READ THE STACK TRACE</span><span class="mono small muted">Line #</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Top line + your file line</h3>
+              <p class="small muted" style="margin:0;"><code>Cannot read 'map' of undefined at Feed.tsx:42</code> already hands you 80% of the answer.</p>
+            </div>
+
+            <div class="card" data-step="3">
+              <div class="between"><span class="badge rose">03 · ISOLATE CONTEXT</span><span class="mono small muted">30 lines</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Hand AI the exact crime scene</h3>
+              <p class="small muted" style="margin:0;">Give it: expected behavior + exact error + the 30 lines around line 42 — not your entire repo.</p>
+            </div>
+
+            <div class="card card-teal" data-step="4">
+              <div class="between"><span class="badge teal">04 · VERIFY THE DIFF</span><span class="mono small">git diff</span></div>
+              <h3 style="margin:8px 0 4px; font-family:var(--font-display);">Root cause, not a band-aid</h3>
+              <p class="small muted" style="margin:0;">Watch out for AI swallowing errors with empty <code>try/catch {}</code> or <code>@ts-ignore</code>.</p>
+            </div>
+          </div>
+        </div>
+      `;
+    },
+  },
+
+  // SLIDE 19: CLOSING
+  {
+    id: 'closing',
+    actIndex: 0,
+    actLabel: 'WRAP-UP',
+    title: 'Questions? Let\'s Build.',
+    steps: 1,
+    notes: 'Thank everyone! Hit G anytime during Q&A to jump straight back to any simulation or the FAFO graph.',
+    render() {
+      return `
+        <div class="slide hero-canvas" style="text-align:center; align-items:center; justify-content:center; gap:22px;">
+          <span class="badge yellow">IGNITEX // APP.EXE</span>
+          <h1 class="hero-wordmark" style="font-size:clamp(3.6rem, 7.6vw, 6.8rem);">Now Go Ship It.</h1>
+          <p class="subtitle" style="text-align:center; margin:0;">
+            Understand the stack. Design for scale. Ship fast with AI — and always read the diff.
+          </p>
+
+          <div class="card card-blue" data-step="1" style="min-width:360px; margin-top:8px;">
+            <div style="font-family:var(--font-display); font-size:1.5rem; font-weight:700;">Anuvab Das</div>
+            <div class="small" style="margin-top:4px; font-weight:600;">App Lead · IgniteX &nbsp;|&nbsp; Ex-Volvo SWE</div>
+            <div class="mono small mt-sm">Questions? Hit <kbd>G</kbd> to jump back to any live demo.</div>
+          </div>
+        </div>
+      `;
+    },
+  },
+];

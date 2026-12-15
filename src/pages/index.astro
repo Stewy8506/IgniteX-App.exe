@@ -1,0 +1,75 @@
+---
+import DeckLayout from '../layouts/DeckLayout.astro';
+---
+
+<DeckLayout title="IgniteX // App.exe — Anuvab Das">
+  <div class="deck-mat">
+    <!-- Playful Editorial Corner Shapes -->
+    <svg class="deco-shape deco-tl" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <path d="M12 50a38 38 0 0 1 76 0H12Z" fill="#1BA89B" stroke="#141413" stroke-width="4" transform="rotate(-28 50 50)" />
+    </svg>
+    <svg class="deco-shape deco-bl" viewBox="0 0 110 110" fill="none" aria-hidden="true">
+      <circle cx="55" cy="55" r="42" fill="#F05D9B" stroke="#141413" stroke-width="4" />
+      <path d="M22 44c18 14 48 14 66 0M55 13v84" stroke="#141413" stroke-width="3" />
+    </svg>
+    <svg class="deco-shape deco-tr" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <rect x="16" y="16" width="64" height="64" rx="18" fill="#8FA8FF" stroke="#141413" stroke-width="4" transform="rotate(14 50 50)" />
+    </svg>
+    <svg class="deco-shape deco-br" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+      <path d="M16 68a38 38 0 0 1 68-36L50 68H16Z" fill="#F7C948" stroke="#141413" stroke-width="4" />
+    </svg>
+
+    <!-- Main Framed Stage -->
+    <div class="deck-frame">
+      <header class="top-nav">
+        <button id="brand-home" class="brand-mark" title="Back to Slide 1">
+          <span class="brand-glyph">A.</span>
+          <span>IgniteX App.exe®</span>
+        </button>
+
+        <div class="hud-tools">
+          <span id="step-dots" class="step-dots" aria-hidden="true"></span>
+          <span id="slide-num" class="slide-num">01 / 20</span>
+          <button id="btn-grid" class="btn-ghost" title="Slide Overview (G)">Grid</button>
+          <button id="btn-fs" class="btn-ghost" title="Fullscreen (F)">⛶</button>
+        </div>
+      </header>
+
+      <main id="stage" class="stage" aria-live="polite"></main>
+
+      <footer class="bottom-bar">
+        <div class="progress-rail">
+          <div id="progress-fill" class="progress-fill"></div>
+        </div>
+
+        <div class="row">
+          <button id="btn-prev" class="btn" title="Previous (←)">← Prev</button>
+          <button id="btn-next" class="btn btn-yellow" title="Step / Next (Space or →)">Step / Next →</button>
+        </div>
+
+        <div class="kbd-bar">
+          <kbd>Space</kbd> step &nbsp;·&nbsp; <kbd>←</kbd> <kbd>→</kbd> navigate &nbsp;·&nbsp; <kbd>Shift</kbd>+<kbd>→</kbd> skip slide &nbsp;·&nbsp; <kbd>G</kbd> grid &nbsp;·&nbsp; <kbd>F</kbd> fullscreen
+        </div>
+
+        <div class="mono small muted">Anuvab Das · Ex-Volvo SWE</div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Slide Grid Modal (G) -->
+  <div id="grid-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Slide Map">
+    <div class="between">
+      <div>
+        <h2 class="title" style="font-size:1.8rem;">IgniteX // App.exe — Slide Map</h2>
+        <p class="subtitle" style="margin-top:4px;">Click any slide to jump immediately. Press <kbd>G</kbd> or <kbd>Esc</kbd> to close.</p>
+      </div>
+      <button id="btn-close-grid" class="btn">✕ Close</button>
+    </div>
+    <div id="grid-container" class="slide-grid"></div>
+  </div>
+
+  <script>
+    import { initDeck } from '../scripts/deckEngine';
+    initDeck();
+  </script>
+</DeckLayout>
