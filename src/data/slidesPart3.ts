@@ -1574,9 +1574,9 @@ const styles = StyleSheet.create({
     actIndex: 4,
     actLabel: '04 / BUILD WITH AI',
     title: 'Which AI to Use? — The F*** Around & Find Out Graph',
-    steps: 2,
+    steps: 1,
     notes:
-      'Step 1 shows the 4 core anchors (OpenCode dead-center, Qoder high FA / low FO, Cursor lower FA / high FO, OpenRouter cornermost max FA & max FO). Step 2 unleashes all 21 tools! Click any pill for the verdict.',
+      'All 21 AI coding tools plotted at once with real brand logos. Click any logo for the honest verdict, or filter by category.',
     render() {
       return `
         <div class="slide">
@@ -1584,39 +1584,56 @@ const styles = StyleSheet.create({
             <div>
               <div class="kicker">01 · THE AI TOOL LANDSCAPE</div>
               <h2 class="title">The <span class="hl-rose">F*** Around</span> &amp; <span class="hl-yellow">Find Out</span> Graph</h2>
-              <p class="subtitle">Click any tool to read the honest verdict. Press <kbd>Space</kbd> to expand all 21 tools.</p>
+              <p class="subtitle">All 21 tools plotted on one graph. Click any logo to read the honest verdict.</p>
             </div>
             <div class="row">
-              <button class="btn btn-yellow s15-flt" data-cat="anchors">★ Core 4</button>
-              <button class="btn s15-flt" data-cat="all">All 21</button>
+              <button class="btn btn-yellow s15-flt" data-cat="all">All 21</button>
               <button class="btn s15-flt" data-cat="IDE">IDEs</button>
               <button class="btn s15-flt" data-cat="CLI">CLI / Agents</button>
+              <button class="btn s15-flt" data-cat="Web">Web</button>
               <button class="btn s15-flt" data-cat="API">APIs / Local</button>
             </div>
           </div>
 
           <div class="fafo-grid">
-            <div id="s15-plot" class="fafo-plot">
-              <div style="position:absolute; left:50%; top:0; bottom:0; width:1.5px; background:rgba(20,20,19,0.18);"></div>
-              <div style="position:absolute; top:50%; left:0; right:0; height:1.5px; background:rgba(20,20,19,0.18);"></div>
+            <div class="fafo-plot">
+              <!-- Real L-shaped coordinate axes with sharp arrowheads -->
+              <div class="fafo-axis-y"></div>
+              <svg class="fafo-arrow-y" viewBox="0 0 18 16" fill="none" aria-hidden="true">
+                <polygon points="9,0 18,16 0,16" fill="#141413" />
+              </svg>
+              <div class="fafo-axis-x"></div>
+              <svg class="fafo-arrow-x" viewBox="0 0 16 18" fill="none" aria-hidden="true">
+                <polygon points="16,9 0,0 0,18" fill="#141413" />
+              </svg>
 
-              <div class="fafo-q" style="top:44px; left:18px;">SAFE &amp; PRODUCTIVE</div>
-              <div class="fafo-q" style="top:44px; right:18px;">MAX POWER · MAX CHAOS</div>
-              <div class="fafo-q" style="bottom:44px; left:18px;">TRAINING WHEELS</div>
-              <div class="fafo-q" style="bottom:44px; right:18px;">CHAOS · LOW SIGNAL</div>
+              <!-- Axis titles -->
+              <div class="fafo-ax-y">Find out &rarr;</div>
+              <div class="fafo-ax-x">F*** around &rarr;</div>
 
-              <div class="fafo-ax-y">↑ FIND OUT (REAL OUTPUT)</div>
-              <div class="fafo-ax-x">F*** AROUND (TINKERING / CHAOS) →</div>
+              <!-- 0–100% coordinate plane inside the axes -->
+              <div id="s15-plot" class="fafo-stage">
+                <div class="fafo-cross-v"></div>
+                <div class="fafo-cross-h"></div>
+
+                <div class="fafo-q" style="top:8px; left:10px;">SAFE &amp; PRODUCTIVE</div>
+                <div class="fafo-q" style="top:8px; right:10px;">MAX POWER · MAX CHAOS</div>
+                <div class="fafo-q" style="bottom:8px; left:10px;">TRAINING WHEELS</div>
+                <div class="fafo-q" style="bottom:8px; right:10px;">CHAOS · LOW SIGNAL</div>
+              </div>
             </div>
 
             <div class="card card-yellow col" style="justify-content:space-between;">
               <div>
                 <div class="between">
-                  <span id="s15-cat" class="badge ink">★ CORE · CLI</span>
-                  <span id="s15-coords" class="mono small">FA 50 · FO 55</span>
+                  <span id="s15-cat" class="badge ink">CLI</span>
+                  <span id="s15-coords" class="mono small">FA 50 · FO 50</span>
                 </div>
-                <h2 id="s15-name" style="margin:14px 0 8px; font-family:var(--font-display); font-size:1.85rem;">OpenCode</h2>
-                <p id="s15-desc" style="margin:0; line-height:1.55; color:var(--ink-soft); font-size:0.95rem;">
+                <div class="row" style="margin:14px 0 10px; gap:12px; flex-wrap:nowrap;">
+                  <img id="s15-logo" class="fafo-card-logo" src="/logos/ai/opencode.svg" alt="OpenCode logo" />
+                  <h2 id="s15-name" style="margin:0; font-family:var(--font-display); font-size:1.75rem; line-height:1.05;">OpenCode</h2>
+                </div>
+                <p id="s15-desc" style="margin:0; line-height:1.55; color:var(--ink-soft); font-size:0.94rem;">
                   Right in the sweet-spot middle. Open-source terminal agent — solid power, clean UX, hackable without burning your afternoon.
                 </p>
               </div>
@@ -1639,55 +1656,71 @@ const styles = StyleSheet.create({
       `;
     },
     onEnter() {
-      const swatch: Record<string, string> = { IDE: '#8FA8FF', CLI: '#1BA89B', Web: '#F7C948', API: '#F05D9B' };
-      const tools = [
-        { name: 'OpenCode', x: 50, y: 55, cat: 'CLI', anchor: true, desc: 'Right in the sweet-spot middle. Open-source terminal agent — solid power, clean UX, hackable without burning your afternoon.', best: 'Daily terminal coding with model flexibility.' },
-        { name: 'Qoder', x: 74, y: 26, cat: 'IDE', anchor: true, desc: 'More F*** Around, less Find Out. Lots of flashy autonomous knobs, frequent "wait why did it rewrite 14 files?" detours.', best: 'Experimenting — keep git commit handy.' },
-        { name: 'Cursor', x: 34, y: 72, cat: 'IDE', anchor: true, desc: 'Less F*** Around, high Find Out. Reliable daily-driver IDE with Tab autocomplete, Composer, and sensible guardrails.', best: 'Shipping production features fast with low friction.' },
-        { name: 'OpenRouter', x: 93, y: 92, cat: 'API', anchor: true, desc: 'Cornermost of MOST F*** Around & MOST Find Out. 300+ models over one raw API — unlimited ceiling if you build your own harness, unlimited footguns if you don\'t.', best: 'Custom agents, model routing, and power users.' },
+      type ToolItem = {
+        name: string;
+        logo: string;
+        x: number;
+        y: number;
+        cat: 'IDE' | 'CLI' | 'Web' | 'API';
+        anchor?: boolean;
+        lblLeft?: boolean;
+        desc: string;
+        best: string;
+      };
 
-        { name: 'Claude Code', x: 43, y: 88, cat: 'CLI', desc: 'Terminal-native surgical beast. Low setup friction, absurdly strong multi-file reasoning and refactoring.', best: 'Deep repo work, debugging, and architecture refactors.' },
-        { name: 'Antigravity', x: 38, y: 81, cat: 'IDE', desc: 'Agent-first IDE with built-in terminal and browser verification — high real output with strong guardrails.', best: 'End-to-end feature building & visual verification.' },
-        { name: 'Codex CLI', x: 53, y: 79, cat: 'CLI', desc: 'Sandboxed CLI coding agent with clean diffs and strong reasoning.', best: 'Scoped engineering tasks directly in your repo.' },
-        { name: 'Windsurf', x: 26, y: 63, cat: 'IDE', desc: 'Polished Cascade agentic IDE; smooth onboarding, slightly tighter rails than CLI agents.', best: 'Devs migrating from VS Code wanting agent flows.' },
-        { name: 'GitHub Copilot', x: 14, y: 46, cat: 'IDE', desc: 'Safe inline autocomplete. Rarely breaks your codebase, rarely solves big architectural problems alone.', best: 'Boilerplate speed-ups in enterprise repos.' },
-        { name: 'ChatGPT Web', x: 11, y: 31, cat: 'Web', desc: 'Classic copy-paste loop. Zero repo awareness, great for brainstorming and quick explanations.', best: 'Learning concepts and one-off scripts.' },
-        { name: 'Lovable', x: 17, y: 40, cat: 'Web', desc: 'Prompt-to-deployed-app in 60 seconds. Magic for MVPs, hits a wall once custom backend logic grows.', best: 'Hackathon landing pages & quick demos.' },
-        { name: 'Bolt.new', x: 24, y: 36, cat: 'Web', desc: 'Instant in-browser WebContainers. Super fun until package versions fight each other.', best: 'Rapid UI prototypes without local setup.' },
-        { name: 'v0', x: 21, y: 53, cat: 'Web', desc: 'Laser-focused on clean React/Tailwind UI components with surprisingly low chaos.', best: 'Generating polished UI blocks fast.' },
-        { name: 'Replit Agent', x: 31, y: 43, cat: 'Web', desc: 'Cloud IDE + hosting + agent in one box. Great zero-config start, less low-level control.', best: 'Weekend web apps deployed from a browser.' },
-        { name: 'Cline / Roo', x: 61, y: 71, cat: 'IDE', desc: 'BYO API key inside VS Code. Huge flexibility and power — just keep an eye on your token meter!', best: 'Power users who want transparent VS Code agents.' },
-        { name: 'Aider', x: 65, y: 78, cat: 'CLI', desc: 'Git-native terminal legend. Pure diffs, auto-commits, rewards engineers who already know Git cold.', best: 'Clean, disciplined CLI pair-programming.' },
-        { name: 'Trae', x: 62, y: 34, cat: 'IDE', desc: 'Glossy AI IDE with generous free tiers; fun to poke at, uneven on tricky multi-file bugs.', best: 'Trying free-tier agent workflows.' },
-        { name: 'Devin', x: 79, y: 45, cat: 'CLI', desc: 'Cloud autonomous SWE. Can knock out well-specced tickets, can also wander off into the woods.', best: 'Async well-defined backlog tickets.' },
-        { name: 'Ollama / MLX', x: 81, y: 67, cat: 'API', desc: 'Run local open-weights models offline on Apple Silicon. $0 API bill, lots of quantization tinkering.', best: 'Privacy, offline hacking, and local experimentation.' },
-        { name: 'LiteLLM / Custom', x: 87, y: 83, cat: 'API', desc: 'Build your own multi-provider proxy, fallbacks, and tool harness. You own the magic and the bugs.', best: 'Production AI infra & custom agent builders.' },
-        { name: 'AutoGPT Clones', x: 88, y: 15, cat: 'CLI', desc: 'Peak F*** Around, near-zero Find Out. Burns $12 in an infinite loop planning how to plan.', best: 'Comedy and learning why bounded loops matter.' },
+      const tools: ToolItem[] = [
+        { name: 'OpenCode', logo: '/logos/ai/opencode.svg', x: 50, y: 50, cat: 'CLI', anchor: true, desc: 'Right in the sweet-spot middle. Open-source terminal agent — solid power, clean UX, hackable without burning your afternoon.', best: 'Daily terminal coding with model flexibility.' },
+        { name: 'Qoder', logo: '/logos/ai/qoder.svg', x: 80, y: 20, cat: 'IDE', anchor: true, desc: 'More F*** Around, less Find Out. Lots of flashy autonomous knobs, frequent "wait why did it rewrite 14 files?" detours.', best: 'Experimenting — keep git commit handy.' },
+        { name: 'Cursor', logo: '/logos/ai/cursor.svg', x: 32, y: 69, cat: 'IDE', anchor: true, lblLeft: true, desc: 'Less F*** Around, high Find Out. Reliable daily-driver IDE with Tab autocomplete, Composer, and sensible guardrails.', best: 'Shipping production features fast with low friction.' },
+        { name: 'OpenRouter', logo: '/logos/ai/openrouter.svg', x: 91, y: 95, cat: 'API', anchor: true, lblLeft: true, desc: 'Highest ceiling on the graph. Serves every Claude model plus 300+ others over one raw API — unlimited potential if you build your own harness, unlimited footguns if you don\'t.', best: 'Custom agents, model routing, and power users.' },
+
+        { name: 'Claude Code', logo: '/logos/ai/claude.svg', x: 42, y: 83, cat: 'CLI', desc: 'Goated terminal-native surgical beast. Low setup friction, absurdly strong multi-file reasoning and refactoring.', best: 'Deep repo work, debugging, and architecture refactors.' },
+        { name: 'Antigravity', logo: '/logos/ai/antigravity.svg', x: 28, y: 16, cat: 'IDE', desc: 'Low setup friction, but the actual output rarely lives up to the hype. Feels clunky and gets in your way when you just want to ship.', best: 'Testing your patience.' },
+        { name: 'Codex CLI', logo: '/logos/ai/codex.svg', x: 55, y: 78, cat: 'CLI', desc: 'Sandboxed CLI coding agent with clean diffs and strong reasoning.', best: 'Scoped engineering tasks directly in your repo.' },
+        { name: 'Windsurf', logo: '/logos/ai/windsurf.svg', x: 24, y: 59, cat: 'IDE', desc: 'Polished Cascade agentic IDE; smooth onboarding, slightly tighter rails than CLI agents.', best: 'Devs migrating from VS Code wanting agent flows.' },
+        { name: 'GitHub Copilot', logo: '/logos/ai/copilot.svg', x: 14, y: 45, cat: 'IDE', desc: 'Safe inline autocomplete. Rarely breaks your codebase, rarely solves big architectural problems alone.', best: 'Boilerplate speed-ups in enterprise repos.' },
+        { name: 'ChatGPT Web', logo: '/logos/ai/chatgpt.svg', x: 12, y: 24, cat: 'Web', desc: 'Classic copy-paste loop. Zero repo awareness, great for brainstorming and quick explanations.', best: 'Learning concepts and one-off scripts.' },
+        { name: 'Lovable', logo: '/logos/ai/lovable.svg', x: 16, y: 36, cat: 'Web', desc: 'Prompt-to-deployed-app in 60 seconds. Magic for MVPs, hits a wall once custom backend logic grows.', best: 'Hackathon landing pages & quick demos.' },
+        { name: 'Bolt.new', logo: '/logos/ai/bolt.svg', x: 28, y: 32, cat: 'Web', desc: 'Instant in-browser WebContainers. Super fun until package versions fight each other.', best: 'Rapid UI prototypes without local setup.' },
+        { name: 'v0', logo: '/logos/ai/v0.svg', x: 22, y: 50, cat: 'Web', desc: 'Laser-focused on clean React/Tailwind UI components with surprisingly low chaos.', best: 'Generating polished UI blocks fast.' },
+        { name: 'Replit Agent', logo: '/logos/ai/replit.svg', x: 34, y: 42, cat: 'Web', desc: 'Cloud IDE + hosting + agent in one box. Great zero-config start, less low-level control.', best: 'Weekend web apps deployed from a browser.' },
+        { name: 'Cline / Roo', logo: '/logos/ai/cline.svg', x: 63, y: 66, cat: 'IDE', desc: 'BYO API key inside VS Code. Huge flexibility and power — just keep an eye on your token meter!', best: 'Power users who want transparent VS Code agents.' },
+        { name: 'Aider', logo: '/logos/ai/aider.svg', x: 67, y: 76, cat: 'CLI', desc: 'Git-native terminal legend. Pure diffs, auto-commits, rewards engineers who already know Git cold.', best: 'Clean, disciplined CLI pair-programming.' },
+        { name: 'Trae', logo: '/logos/ai/trae.svg', x: 63, y: 34, cat: 'IDE', desc: 'Glossy AI IDE with generous free tiers; fun to poke at, uneven on tricky multi-file bugs.', best: 'Trying free-tier agent workflows.' },
+        { name: 'Devin', logo: '/logos/ai/devin.svg', x: 78, y: 44, cat: 'CLI', lblLeft: true, desc: 'Cloud autonomous SWE. Can knock out well-specced tickets, can also wander off into the woods.', best: 'Async well-defined backlog tickets.' },
+        { name: 'Ollama / MLX', logo: '/logos/ai/ollama.svg', x: 83, y: 62, cat: 'API', lblLeft: true, desc: 'Run local open-weights models offline on Apple Silicon. $0 API bill, lots of quantization tinkering.', best: 'Privacy, offline hacking, and local experimentation.' },
+        { name: 'LiteLLM', logo: '/logos/ai/litellm.svg', x: 86, y: 77, cat: 'API', lblLeft: true, desc: 'Build your own multi-provider proxy, fallbacks, and tool harness. You own the magic and the bugs.', best: 'Production AI infra & custom agent builders.' },
+        { name: 'AutoGPT', logo: '/logos/ai/autogpt.svg', x: 87, y: 10, cat: 'CLI', lblLeft: true, desc: 'Peak F*** Around, near-zero Find Out. Burns $12 in an infinite loop planning how to plan.', best: 'Comedy and learning why bounded loops matter.' },
       ];
 
       const plot = document.getElementById('s15-plot');
       if (!plot) return;
 
-      const selectTool = (t: (typeof tools)[number], el: HTMLButtonElement) => {
-        plot.querySelectorAll('.fafo-dot-btn').forEach((n) => n.classList.remove('selected'));
+      const selectTool = (t: ToolItem, el: HTMLButtonElement) => {
+        plot.querySelectorAll('.fafo-node').forEach((n) => n.classList.remove('selected'));
         el.classList.add('selected');
         const set = (id: string, val: string) => {
           const node = document.getElementById(id);
           if (node) node.textContent = val;
         };
         set('s15-name', t.name);
-        set('s15-cat', t.anchor ? `★ CORE · ${t.cat}` : t.cat);
+        set('s15-cat', t.cat);
         set('s15-coords', `FA ${t.x} · FO ${t.y}`);
         set('s15-desc', t.desc);
         set('s15-best', t.best);
+        const logoImg = document.getElementById('s15-logo') as HTMLImageElement | null;
+        if (logoImg) {
+          logoImg.src = t.logo;
+          logoImg.alt = `${t.name} logo`;
+        }
       };
 
       const nodes = tools.map((t) => {
         const btn = document.createElement('button');
-        btn.className = `fafo-dot-btn ${t.anchor ? 'anchor' : ''}`;
-        btn.style.left = `${6 + t.x * 0.88}%`;
-        btn.style.bottom = `${10 + t.y * 0.8}%`;
-        btn.innerHTML = `<span class="fafo-swatch" style="background:${swatch[t.cat]};"></span>${t.name}`;
+        btn.className = `fafo-node${t.anchor ? ' anchor' : ''}${t.lblLeft ? ' lbl-left' : ''}`;
+        btn.style.left = `${t.x}%`;
+        btn.style.bottom = `${t.y}%`;
+        btn.innerHTML = `<img class="fafo-node-logo" src="${t.logo}" alt="${t.name}" /><span>${t.name}</span>`;
         btn.addEventListener('click', () => selectTool(t, btn));
         plot.appendChild(btn);
         return { t, btn };
@@ -1698,7 +1731,7 @@ const styles = StyleSheet.create({
           b.className = b.dataset.cat === cat ? 'btn btn-yellow s15-flt' : 'btn s15-flt';
         });
         nodes.forEach(({ t, btn }) => {
-          const show = cat === 'all' || (cat === 'anchors' ? Boolean(t.anchor) : t.cat === cat);
+          const show = cat === 'all' || t.cat === cat;
           btn.classList.toggle('dimmed', !show);
         });
       };
@@ -1706,64 +1739,98 @@ const styles = StyleSheet.create({
       document.querySelectorAll<HTMLElement>('.s15-flt').forEach((b) => {
         b.addEventListener('click', () => applyFilter(b.dataset.cat || 'all'));
       });
-      (this as unknown as { _filter?: (c: string) => void })._filter = applyFilter;
-      applyFilter('anchors');
+      applyFilter('all');
       selectTool(tools[0], nodes[0].btn);
-    },
-    onStep(step) {
-      (this as unknown as { _filter?: (c: string) => void })._filter?.(step >= 2 ? 'all' : 'anchors');
     },
   },
 
-  // SLIDE 16: HOW TO PROMPT — NO "BUILD ME INSTAGRAM"
+  // SLIDE 16: HOW TO PROMPT — ANATOMY OF A REAL ENGINEERING PROMPT
   {
     id: 'how-to-prompt',
     actIndex: 4,
     actLabel: '04 / BUILD WITH AI',
-    title: 'How to Prompt (No "Build Me Instagram")',
+    title: 'How to Prompt — Write a Mini Spec, Not a Wish',
     steps: 4,
     notes:
-      'Step through with Spacebar to transform "build me instagram" into a surgical engineering prompt and watch Output Quality climb from 12% to 96%.',
+      'Step through with Spacebar (or click any part of the prompt) to break down the 4 ingredients of a real coding-agent prompt: Context (@files), One Scoped Job, Explicit Guardrails, and Verification.',
     render() {
       return `
         <div class="slide">
           <div class="slide-head">
             <div>
               <div class="kicker">02 · PROMPTING LIKE AN ENGINEER</div>
-              <h2 class="title">No <span class="hl-rose">"Build Me Instagram"</span></h2>
-              <p class="subtitle">Vague prompts produce bloated spaghetti. Press <kbd>Space</kbd> to layer constraints one by one.</p>
+              <h2 class="title">Write a <span class="hl-teal">Mini Spec</span>, Not a <span class="hl-rose">Wish</span></h2>
+              <p class="subtitle">An AI coding agent is a fast junior dev with zero memory of your repo. Give it files, scope, guardrails, and a test.</p>
             </div>
-            <span id="s16-score" class="badge rose">QUALITY: 12%</span>
           </div>
 
-          <div class="grid-2">
-            <div class="card col">
-              <div class="between">
-                <span class="badge ink">LIVE PROMPT SPEC</span>
-                <span id="s16-lvl" class="mono small muted">Level 0 / 4</span>
+          <div class="grid-2-wide">
+            <div class="col" style="gap:12px;">
+              <div class="card card-rose" style="padding:12px 16px;">
+                <div class="between">
+                  <span class="badge rose">✕ THE WISH</span>
+                  <span class="mono small muted">AI guesses everything → broken spaghetti</span>
+                </div>
+                <div class="mono" style="margin-top:8px; font-size:0.9rem; font-weight:700; color:var(--ink);">
+                  "build me instagram with dark mode and make it clean"
+                </div>
               </div>
-              <pre id="s16-box" class="code-box" style="white-space:pre-wrap; min-height:245px;"></pre>
-              <div style="height:12px; background:var(--mat); border:2px solid var(--ink); border-radius:99px; overflow:hidden;">
-                <div id="s16-bar" style="width:12%; height:100%; background:var(--rose); transition:all 0.35s ease;"></div>
+
+              <div class="prompt-sheet">
+                <div class="between" style="margin-bottom:2px;">
+                  <span class="badge teal">✓ THE REAL PROMPT</span>
+                  <span class="mono" style="font-size:0.7rem; color:#a1a1aa;">Click any block or press Space</span>
+                </div>
+
+                <div class="prompt-seg" data-p="1">
+                  <div class="prompt-seg-tag">01 · Point at real files</div>
+                  <div>Read <span class="fn">@TimerScreen.tsx</span> and <span class="fn">@theme.ts</span> first. Follow our existing StyleSheet tokens and button layout.</div>
+                </div>
+
+                <div class="prompt-seg" data-p="2">
+                  <div class="prompt-seg-tag">02 · One scoped job</div>
+                  <div>Add a <span class="str">"Lap"</span> button next to Start that appends the current formatted time to a scrollable list below the clock.</div>
+                </div>
+
+                <div class="prompt-seg" data-p="3">
+                  <div class="prompt-seg-tag">03 · Guardrails (what NOT to touch)</div>
+                  <div>Keep lap state local in <span class="fn">TimerScreen.tsx</span>. Zero new npm packages. Tapping Reset must also clear all laps.</div>
+                </div>
+
+                <div class="prompt-seg" data-p="4">
+                  <div class="prompt-seg-tag">04 · Plan &amp; verify</div>
+                  <div>Explain your plan in 3 bullets before editing. After editing, run <span class="num">npx tsc --noEmit</span> and confirm zero errors.</div>
+                </div>
               </div>
             </div>
 
-            <div class="col">
-              <div class="card" data-step="1">
-                <span class="badge blue">+1 · EXACT STACK &amp; FILE</span>
-                <p class="small muted mt-sm" style="margin-bottom:0;">Name the framework, TypeScript types, and exact file path so AI doesn't invent 6 random libraries.</p>
+            <div class="col" style="gap:12px; justify-content:space-between;">
+              <div class="card prompt-rule" data-step="1" data-p="1">
+                <span class="badge blue">01 · CONTEXT OVER ADJECTIVES</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">
+                  Tagging <code>@file</code> beats 200 words of description. AI reads your actual types, naming, and styles instead of inventing new ones.
+                </p>
               </div>
-              <div class="card" data-step="2">
-                <span class="badge yellow">+2 · SINGLE SCOPED FEATURE</span>
-                <p class="small muted mt-sm" style="margin-bottom:0;">Never ask for a whole app. Ask for <em>one component</em> (e.g., PostCard with optimistic like).</p>
+
+              <div class="card prompt-rule" data-step="2" data-p="2">
+                <span class="badge yellow">02 · ONE SMALL DIFF AT A TIME</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">
+                  Ask for <strong>one feature</strong> you can review in 60 seconds. Commit when it works, then prompt the next piece.
+                </p>
               </div>
-              <div class="card" data-step="3">
-                <span class="badge teal">+3 · DATA SHAPE &amp; EDGE CASES</span>
-                <p class="small muted mt-sm" style="margin-bottom:0;">Specify loading, empty, error states, and exact JSON props.</p>
+
+              <div class="card prompt-rule" data-step="3" data-p="3">
+                <span class="badge teal">03 · EXPLICIT GUARDRAILS</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">
+                  Without boundaries, agents install random libraries and refactor 6 unrelated files. Spell out what stays untouched.
+                </p>
               </div>
-              <div class="card card-yellow" data-step="4">
-                <span class="badge ink">+4 · CONSTRAINTS (WHAT NOT TO DO)</span>
-                <p class="small muted mt-sm" style="margin-bottom:0;">"Zero new packages. Under 110 lines. Don't touch auth." Constraints produce clean diffs.</p>
+
+              <div class="card prompt-rule card-rose" data-step="4" data-p="4">
+                <span class="badge rose">04 · FORCE SELF-VERIFICATION</span>
+                <p class="small muted mt-sm" style="margin-bottom:0;">
+                  Ask for a 3-bullet plan before big edits, and make the agent run the typechecker or build so it catches its own mistakes.
+                </p>
               </div>
             </div>
           </div>
@@ -1771,29 +1838,22 @@ const styles = StyleSheet.create({
       `;
     },
     onEnter() {
-      const levels = [
-        { s: 12, c: 'var(--rose)', b: 'badge rose', t: '"build me instagram"\n\n// Output: 1,400 lines of broken mock code, fake Firebase keys, crashes on launch.' },
-        { s: 38, c: 'var(--yellow)', b: 'badge yellow', t: 'Stack: React Native (Expo SDK 52) + TypeScript.\nFile: src/components/PostCard.tsx\nTask: Build a single photo post card.' },
-        { s: 64, c: 'var(--blue)', b: 'badge blue', t: 'Stack: React Native (Expo) + TypeScript.\nFile: src/components/PostCard.tsx\nTask: Build a Photo PostCard with double-tap heart animation and optimistic like toggle.' },
-        { s: 84, c: 'var(--teal)', b: 'badge teal', t: 'Stack: React Native (Expo) + TypeScript.\nFile: src/components/PostCard.tsx\nProps: { id, author, imageUrl, likeCount, isLiked, onToggleLike }\nEdge cases: Show skeleton while image loads; rollback like if onToggleLike() rejects.' },
-        { s: 96, c: 'var(--teal)', b: 'badge teal', t: 'Stack: React Native (Expo) + TypeScript.\nFile: src/components/PostCard.tsx\nProps: { id, author, imageUrl, likeCount, isLiked, onToggleLike }\nEdge cases: Skeleton loader + rollback on failure.\nConstraints: Only react-native StyleSheet, zero new packages, <110 lines, don\'t touch other files.' },
-      ];
-      const setLevel = (n: number) => {
-        const l = levels[Math.max(0, Math.min(4, n))];
-        const box = document.getElementById('s16-box');
-        const sc = document.getElementById('s16-score');
-        const lv = document.getElementById('s16-lvl');
-        const bar = document.getElementById('s16-bar');
-        if (box) box.textContent = l.t;
-        if (sc) { sc.textContent = `QUALITY: ${l.s}%`; sc.className = l.b; }
-        if (lv) lv.textContent = `Level ${Math.min(4, n)} / 4`;
-        if (bar) { bar.style.width = `${l.s}%`; bar.style.background = l.c; }
+      const highlight = (n: number) => {
+        document.querySelectorAll<HTMLElement>('.prompt-seg').forEach((el) => {
+          el.classList.toggle('active', Number(el.dataset.p) === n);
+        });
+        document.querySelectorAll<HTMLElement>('.prompt-rule').forEach((el) => {
+          el.classList.toggle('active', Number(el.dataset.p) === n);
+        });
       };
-      (this as unknown as { _lvl?: (n: number) => void })._lvl = setLevel;
-      setLevel(0);
+      document.querySelectorAll<HTMLElement>('.prompt-seg, .prompt-rule').forEach((el) => {
+        el.addEventListener('click', () => highlight(Number(el.dataset.p)));
+      });
+      (this as unknown as { _hl?: (n: number) => void })._hl = highlight;
+      highlight(1);
     },
     onStep(step) {
-      (this as unknown as { _lvl?: (n: number) => void })._lvl?.(step);
+      (this as unknown as { _hl?: (n: number) => void })._hl?.(Math.max(1, Math.min(4, step)));
     },
   },
 

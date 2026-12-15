@@ -780,102 +780,251 @@ html, body {
   margin-top: 3px;
 }
 
-/* FAFO Editorial Scatter Plot (Slide 15) */
+/* FAFO Editorial Coordinate Graph (Slide 15) */
 .fafo-grid {
   display: grid;
-  grid-template-columns: 1.48fr 0.72fr;
+  grid-template-columns: 1.54fr 0.66fr;
   gap: 20px;
   align-items: stretch;
 }
 .fafo-plot {
   position: relative;
-  height: 435px;
-  background: var(--white);
+  height: 445px;
+  background-color: #fbfaf7;
+  background-image:
+    radial-gradient(circle at 92% 10%, rgba(143, 168, 255, 0.18), transparent 46%),
+    radial-gradient(rgba(20, 20, 19, 0.16) 1.25px, transparent 1.25px);
+  background-size: 100% 100%, 22px 22px;
   border: var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow-md);
   overflow: hidden;
   user-select: none;
-  background-image: radial-gradient(rgba(20, 20, 19, 0.1) 1px, transparent 1px);
-  background-size: 24px 24px;
+}
+.fafo-axis-y {
+  position: absolute;
+  left: 56px;
+  top: 28px;
+  bottom: 48px;
+  width: 2.5px;
+  background: var(--ink);
+  z-index: 2;
+  pointer-events: none;
+}
+.fafo-arrow-y {
+  position: absolute;
+  left: 48.25px;
+  top: 16px;
+  width: 18px;
+  height: 16px;
+  z-index: 2;
+  pointer-events: none;
+}
+.fafo-axis-x {
+  position: absolute;
+  left: 56px;
+  right: 30px;
+  bottom: 48px;
+  height: 2.5px;
+  background: var(--ink);
+  z-index: 2;
+  pointer-events: none;
+}
+.fafo-arrow-x {
+  position: absolute;
+  right: 17px;
+  bottom: 40.25px;
+  width: 16px;
+  height: 18px;
+  z-index: 2;
+  pointer-events: none;
+}
+.fafo-stage {
+  position: absolute;
+  left: 58.5px;
+  right: 32px;
+  top: 28px;
+  bottom: 50.5px;
+  z-index: 3;
+}
+.fafo-cross-v {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 0;
+  width: 0;
+  border-left: 1.8px dashed rgba(20, 20, 19, 0.22);
+  pointer-events: none;
+}
+.fafo-cross-h {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 4px;
+  height: 0;
+  border-top: 1.8px dashed rgba(20, 20, 19, 0.22);
+  pointer-events: none;
 }
 .fafo-q {
   position: absolute;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(20, 20, 19, 0.32);
+  color: rgba(20, 20, 19, 0.28);
   pointer-events: none;
 }
 .fafo-ax-y {
   position: absolute;
-  top: 12px;
-  left: 16px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
+  left: 18px;
+  bottom: 54px;
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-display);
+  font-size: 0.96rem;
   font-weight: 700;
-  background: var(--yellow);
-  border: 1.5px solid var(--ink);
-  padding: 3px 9px;
-  border-radius: 999px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  pointer-events: none;
+  z-index: 4;
 }
 .fafo-ax-x {
   position: absolute;
-  bottom: 12px;
-  right: 16px;
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
+  right: 34px;
+  bottom: 14px;
+  font-family: var(--font-display);
+  font-size: 0.96rem;
   font-weight: 700;
-  background: var(--yellow);
-  border: 1.5px solid var(--ink);
-  padding: 3px 9px;
-  border-radius: 999px;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  pointer-events: none;
+  z-index: 4;
 }
-.fafo-dot-btn {
+.fafo-node {
   position: absolute;
   transform: translate(-50%, 50%);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 700;
-  background: var(--white);
+  gap: 7px;
+  padding: 3px 8px 3px 4px;
+  border-radius: 12px;
+  border: 1.8px solid transparent;
+  background: rgba(251, 250, 247, 0.86);
+  backdrop-filter: blur(2px);
   color: var(--ink);
-  border: 1.8px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.74rem;
+  font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  z-index: 3;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.22s ease, background 0.16s ease;
+  z-index: 5;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, opacity 0.22s ease, background 0.16s ease, border-color 0.16s ease;
 }
-.fafo-dot-btn:hover, .fafo-dot-btn.selected {
-  transform: translate(-50%, 50%) scale(1.13);
-  background: var(--yellow);
-  box-shadow: 4px 4px 0 var(--ink);
-  z-index: 15;
+.fafo-node.lbl-left {
+  flex-direction: row-reverse;
+  padding: 3px 4px 3px 8px;
 }
-.fafo-dot-btn.anchor {
-  border-width: 2.2px;
-  padding: 6px 13px;
-  font-size: 0.78rem;
-  box-shadow: 3px 3px 0 var(--ink);
-  z-index: 7;
-}
-.fafo-dot-btn.dimmed {
-  opacity: 0.15;
-  pointer-events: none;
-}
-.fafo-swatch {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  border: 1.5px solid var(--ink);
+.fafo-node-logo {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: block;
   flex-shrink: 0;
+  box-shadow: 0 2px 6px rgba(20, 20, 19, 0.18);
+}
+.fafo-node.anchor {
+  gap: 9px;
+  padding: 4px 10px 4px 5px;
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  background: rgba(251, 250, 247, 0.72);
+  z-index: 9;
+}
+.fafo-node.anchor.lbl-left {
+  padding: 4px 5px 4px 10px;
+}
+.fafo-node.anchor .fafo-node-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  box-shadow: 0 3px 10px rgba(20, 20, 19, 0.22);
+}
+.fafo-node:hover, .fafo-node.selected {
+  transform: translate(-50%, 50%) scale(1.09);
+  background: var(--yellow);
+  border-color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  z-index: 20;
+}
+.fafo-node.dimmed {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 50%) scale(0.85);
+}
+.fafo-card-logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  border: 2px solid var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  flex-shrink: 0;
+  display: block;
+}
+
+/* Annotated Prompt Engineering Slide (Slide 25) */
+.prompt-sheet {
+  background: var(--code-bg);
+  color: var(--code-ink);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-md);
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.58;
+}
+.prompt-seg {
+  position: relative;
+  padding: 10px 13px;
+  border-radius: 11px;
+  border: 1.8px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+.prompt-seg-tag {
+  display: inline-block;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+  color: var(--ink);
+}
+.prompt-seg[data-p="1"] .prompt-seg-tag { background: var(--blue); }
+.prompt-seg[data-p="2"] .prompt-seg-tag { background: var(--yellow); }
+.prompt-seg[data-p="3"] .prompt-seg-tag { background: var(--teal); color: var(--white); }
+.prompt-seg[data-p="4"] .prompt-seg-tag { background: var(--rose); color: var(--white); }
+
+.prompt-seg.active[data-p="1"] { background: rgba(143, 168, 255, 0.18); border-color: var(--blue); transform: translateX(4px); }
+.prompt-seg.active[data-p="2"] { background: rgba(247, 201, 72, 0.16); border-color: var(--yellow); transform: translateX(4px); }
+.prompt-seg.active[data-p="3"] { background: rgba(27, 168, 155, 0.18); border-color: var(--teal); transform: translateX(4px); }
+.prompt-seg.active[data-p="4"] { background: rgba(240, 93, 155, 0.18); border-color: var(--rose); transform: translateX(4px); }
+
+.prompt-rule {
+  cursor: pointer;
+  padding: 14px 16px;
+}
+.prompt-rule.active {
+  transform: translate(-2px, -2px);
+  box-shadow: 6px 6px 0 var(--ink);
 }
 
 /* Bottom Minimal Bar */
