@@ -1,0 +1,322 @@
+---
+---
+
+<div id="mobile-reader" class="mobile-reader" aria-label="Mobile Written Guide">
+  <!-- Top Brand Header -->
+  <header class="mr-header">
+    <div class="mr-brand">
+      <span class="brand-glyph">A.</span>
+      <span>IgniteX App.exe®</span>
+    </div>
+    <span class="badge yellow">READER EDITION</span>
+  </header>
+
+  <!-- Not Compatible With Phones Notice -->
+  <section class="mr-notice card card-rose">
+    <span class="badge rose">📱 NOT COMPATIBLE WITH PHONES</span>
+    <h1 class="mr-notice-title">Open on a laptop for the interactive slides.</h1>
+    <p class="mr-p">
+      The live traffic simulators, Uber animations, and interactive graphs in <strong>app.exe</strong> are built for desktop &amp; laptop screens.
+    </p>
+    <p class="mr-p" style="margin-bottom:0;">
+      Instead of squeezing broken slides onto your phone, here is the <strong>complete written edition</strong> of everything explained in the session—read along at your own pace.
+    </p>
+  </section>
+
+  <!-- Quick Jump Nav -->
+  <nav class="mr-toc" aria-label="Jump to section">
+    <a href="#m-part-1" class="mr-toc-pill">01 · How Apps Work</a>
+    <a href="#m-part-2" class="mr-toc-pill">02 · Inside Uber</a>
+    <a href="#m-part-3" class="mr-toc-pill">03 · Build a Timer</a>
+    <a href="#m-part-4" class="mr-toc-pill">04 · Build with AI</a>
+  </nav>
+
+  <!-- ==================== PART 1 ==================== -->
+  <article id="m-part-1" class="mr-section">
+    <div class="mr-kicker">PART 01 · HOW APPS WORK</div>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">An app solves <span class="hl-yellow">one problem</span> really well.</h2>
+      <p class="mr-p">
+        Every app on your phone exists to remove one everyday friction:
+      </p>
+      <ul class="mr-list">
+        <li><strong>Hungry, don't want to cook?</strong> Zomato, Swiggy.</li>
+        <li><strong>Don't know how to get there?</strong> Google Maps.</li>
+        <li><strong>Want to talk to friends?</strong> WhatsApp, Instagram.</li>
+        <li><strong>Need to pay without cash?</strong> Google Pay, PhonePe.</li>
+      </ul>
+      <div class="mr-callout card-blue">
+        The screen you tap is the small part. Most of the real work happens on computers you never see.
+      </div>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Native vs. <span class="hl-yellow">Cross-Platform</span></h2>
+      <div class="mr-stack">
+        <div class="mr-subcard">
+          <div class="between"><strong>Native</strong><span class="badge rose">Build it twice</span></div>
+          <p class="mr-p-sm">Swift (iPhone) + Kotlin (Android). Fastest performance and full phone access, but every new feature has to be built twice—so iOS and Android drift out of sync over time.</p>
+        </div>
+        <div class="mr-subcard card-yellow">
+          <div class="between"><strong>Cross-Platform</strong><span class="badge ink">We're here</span></div>
+          <p class="mr-p-sm">React Native or Flutter. <strong>One codebase</strong> ships to both iPhone and Android in lockstep, with near-native feel and almost full hardware access.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Why every site says <span class="hl-blue">"Open in app"</span></h2>
+      <ul class="mr-list">
+        <li><strong>Notifications:</strong> Apps sit right on your lock screen; websites are limited and easy to block.</li>
+        <li><strong>Hardware:</strong> Full access to camera, GPS, and Bluetooth instead of browser restrictions.</li>
+        <li><strong>Offline:</strong> Apps still open with saved data; websites show a blank page.</li>
+        <li><strong>Feel &amp; Habit:</strong> Smooth 120Hz gestures and a one-tap icon on your home screen instead of 47 buried browser tabs.</li>
+        <li><strong>Where Websites Win:</strong> Instant reach—anyone with a link or Google search can open a website with zero install.</li>
+      </ul>
+      <div class="mr-callout card-yellow">
+        Use the web to be found. Build an app to be used every day.
+      </div>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Why we picked <span class="hl-teal">React Native + Expo</span></h2>
+      <ol class="mr-list">
+        <li><strong>One language everywhere:</strong> JavaScript runs your app (React Native), website (React), and backend (Node).</li>
+        <li><strong>Expo skips setup pain:</strong> Scan a QR code with Expo Go and your app runs on your phone in seconds—no 4.2GB Android Studio install on day one.</li>
+        <li><strong>Huge ecosystem:</strong> Ready-made packages for maps, camera, and payments, plus answers online for almost every error.</li>
+        <li><strong>AI is great at React:</strong> Claude, Cursor, and Copilot write solid React Native out of the box.</li>
+      </ol>
+      <p class="mr-p-sm muted" style="margin-top:10px;">
+        <strong>Why not Flutter or Rust?</strong> Flutter (Dart) is great too, just a separate language ecosystem you don't reuse on the web. Rust (Tauri, Dioxus, GPUI) is incredible for systems and desktop tools, but still early for mobile apps.
+      </p>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Nobody builds <span class="hl-yellow">everything</span>.</h2>
+      <p class="mr-p">
+        Once you pick React Native, you only build the <strong>10%</strong> that makes your app unique (your screens and your idea). You plug in the other <strong>90%</strong> via SDKs:
+      </p>
+      <div class="mr-stack">
+        <div class="mr-subcard">
+          <strong>Borrowed Parts (Plug in via SDK)</strong>
+          <ul class="mr-list" style="margin-top:6px;">
+            <li><strong>Payments:</strong> Razorpay, Stripe</li>
+            <li><strong>Maps:</strong> Google Maps, Mapbox</li>
+            <li><strong>Notifications:</strong> Firebase, Expo Push</li>
+            <li><strong>Sign in with:</strong> Google, Apple</li>
+          </ul>
+        </div>
+        <div class="mr-subcard card-blue">
+          <span class="badge ink">THERE IS NO CLOUD</span>
+          <p class="mr-p-sm" style="margin-top:8px;">
+            "The cloud" is just someone else's computer, rented by the hour. Rent raw servers (<strong>AWS, Google Cloud, Azure</strong>) for full control, or take the easy way for first apps (<strong>Firebase, Supabase, Vercel, Render</strong>).
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Build a <span class="hl-rose">payment gateway</span>, or use <span class="hl-teal">Razorpay</span>?</h2>
+      <p class="mr-p">Say your app charges ₹499. You have two choices:</p>
+      <div class="mr-stack">
+        <div class="mr-subcard card-rose">
+          <span class="badge rose">BUILD IT YOURSELF · 1–2 YEARS · ₹15 CR+</span>
+          <ul class="mr-list" style="margin-top:8px;">
+            <li><strong>RBI licence:</strong> ₹15 crore net worth just to apply.</li>
+            <li><strong>PCI-DSS security rules</strong> and yearly audits.</li>
+            <li>Bank tie-ups for UPI, cards, net banking, and wallets.</li>
+            <li>Fraud checks, refunds, stuck payments, and someone awake at <strong>3 AM</strong> when checkout breaks.</li>
+          </ul>
+        </div>
+        <div class="mr-subcard card-teal">
+          <span class="badge teal">USE RAZORPAY · 15 MINS · 2% + GST</span>
+          <p class="mr-p-sm" style="margin-top:8px;">They hold the licence, audits, and bank tie-ups. You write 6 lines of code:</p>
+          <pre class="code-box mr-code">const options = &#123;
+  key: "rzp_test_...",
+  amount: 49900, // ₹499 in paise
+  currency: "INR",
+  name: "app.exe merch",
+&#125;;
+RazorpayCheckout.open(options);</pre>
+        </div>
+      </div>
+      <div class="mr-callout card-yellow">
+        Don't spend a year rebuilding Razorpay. Spend a weekend building your actual app.
+      </div>
+    </section>
+  </article>
+
+  <!-- ==================== PART 2 ==================== -->
+  <article id="m-part-2" class="mr-section">
+    <div class="mr-kicker">PART 02 · INSIDE UBER (SYSTEM DESIGN)</div>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Your app works for 1 person. Now put a <span class="hl-yellow">city</span> on it.</h2>
+      <p class="mr-p">
+        Making an app work on <code>localhost:3000</code> for 1 user is <strong>coding</strong>. Keeping it alive when <strong>10 lakh users</strong> open it at once is <strong>System Design</strong>.
+      </p>
+      <p class="mr-p">
+        A single server handles 1 user at 2% CPU and 4ms latency. Hit it with 10 lakh phones at once and CPU pins at 100%, requests drop with <code>503 Service Unavailable</code>, and the server crashes out of memory (OOM).
+      </p>
+      <div class="mr-callout card-blue">
+        <strong>HLD vs. LLD:</strong> High-Level Design is the <em>city map</em> (servers, caches, queues, databases). Low-Level Design is the <em>room blueprint</em> (classes, functions, schemas inside one service).
+      </div>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">The 5 Building Blocks of Scale</h2>
+      <ol class="mr-list">
+        <li><strong>Client, Server &amp; API:</strong> Your phone (Client) talks to a remote computer (Server) through a strict menu of requests (API).</li>
+        <li><strong>Load Balancer:</strong> A traffic cop sitting in front of your servers, spreading users evenly across multiple machines so no single server melts.</li>
+        <li><strong>Caching (RAM vs. Disk):</strong> Storing hot, frequently read data in ultra-fast RAM (like Redis, ~1ms) instead of hammering your slow disk database (~50ms) every time.</li>
+        <li><strong>Queues (Async Work):</strong> Pushing slow background tasks (email receipts, invoices, notifications) into a line for worker servers so the user gets an instant reply.</li>
+        <li><strong>Latency vs. Throughput:</strong> <em>Latency</em> is how fast one request finishes (speed of one car). <em>Throughput</em> is how many requests finish per second (number of highway lanes).</li>
+      </ol>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">3 Real Uber Engineering Problems</h2>
+      <div class="mr-stack">
+        <div class="mr-subcard card-teal">
+          <span class="badge teal">CASE STUDY 01 · KOLKATA AIRPORT</span>
+          <p class="mr-p-sm" style="margin-top:8px;">
+            <strong>Problem:</strong> 500 drivers wait outside arrivals. If Uber always picks the closest car, a driver who just drove in near the gate steals rides from someone who waited 2 hours.
+          </p>
+          <p class="mr-p-sm" style="margin-bottom:0;">
+            <strong>Solution — Geofenced FIFO Queue:</strong> Draw a virtual boundary around the airport. Every driver entering joins a strict First-In, First-Out queue so fairness is guaranteed.
+          </p>
+        </div>
+
+        <div class="mr-subcard card-rose">
+          <span class="badge rose">CASE STUDY 02 · SOUTH CITY MALL</span>
+          <p class="mr-p-sm" style="margin-top:8px;">
+            <strong>Problem (Race Condition):</strong> Two riders tap "Book" on Driver Ramesh's cab at the exact same millisecond. Both phones think they got the car.
+          </p>
+          <p class="mr-p-sm" style="margin-bottom:0;">
+            <strong>Solution — One Key, One Cab (Distributed Lock):</strong> Use an atomic lock on <code>driver_id</code> in Redis/DB. Only the first request grabs the key; the second is instantly routed to the next free cab.
+          </p>
+        </div>
+
+        <div class="mr-subcard card-yellow">
+          <span class="badge yellow">CASE STUDY 03 · 10 PM EDEN GARDENS</span>
+          <p class="mr-p-sm" style="margin-top:8px;">
+            <strong>Problem:</strong> An IPL match ends—50,000 fans open Uber at once while only 200 cabs are nearby. At normal prices, everyone spams Book and the system clogs.
+          </p>
+          <p class="mr-p-sm" style="margin-bottom:0;">
+            <strong>Solution — Dynamic Surge (e.g. 2.4×):</strong> Uber divides the city into hexagonal cells (H3), measures live rider-to-driver ratio per cell, raises the multiplier to nudge flexible riders to wait, and pulls nearby drivers into the hot zone until supply meets demand.
+          </p>
+        </div>
+      </div>
+    </section>
+  </article>
+
+  <!-- ==================== PART 3 ==================== -->
+  <article id="m-part-3" class="mr-section">
+    <div class="mr-kicker">PART 03 · BUILD A TIMER SCREEN</div>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Build a <span class="hl-teal">Stopwatch Screen</span> in 4 Steps</h2>
+      <p class="mr-p">The hands-on React Native + Expo challenge we build live in the room:</p>
+      <ol class="mr-list">
+        <li><strong>UI Layout (<code>View</code>, <code>Text</code>, <code>Pressable</code>):</strong> Center a bold monospace <code>00:00.0</code> dial with Start/Pause, Lap, and Reset buttons plus a Lap History list.</li>
+        <li><strong>State (<code>useState</code>):</strong> Track <code>elapsedMs</code> (number), <code>isRunning</code> (boolean), and <code>laps</code> (array of lap records).</li>
+        <li><strong>Tick Loop (<code>useEffect</code> + <code>setInterval</code>):</strong> When <code>isRunning</code> is true, update elapsed time every <code>100ms</code> against a start timestamp (<code>performance.now()</code> / <code>Date.now()</code>) so the clock never drifts.</li>
+        <li><strong>Cleanup:</strong> Always return <code>() =&gt; clearInterval(intervalId)</code> from <code>useEffect</code> so pausing or leaving the screen never leaves zombie timers running.</li>
+      </ol>
+
+      <details class="mr-details">
+        <summary>View core React Native timer hook logic</summary>
+        <pre class="code-box mr-code">const [elapsedMs, setElapsedMs] = useState(0);
+const [isRunning, setIsRunning] = useState(false);
+const elapsedBaseRef = useRef(0);
+const startedAtRef = useRef(0);
+
+useEffect(() =&gt; &#123;
+  if (!isRunning) return;
+  const id = setInterval(() =&gt; &#123;
+    setElapsedMs(
+      elapsedBaseRef.current + (Date.now() - startedAtRef.current)
+    );
+  &#125;, 100);
+  return () =&gt; clearInterval(id);
+&#125;, [isRunning]);</pre>
+      </details>
+    </section>
+  </article>
+
+  <!-- ==================== PART 4 ==================== -->
+  <article id="m-part-4" class="mr-section">
+    <div class="mr-kicker">PART 04 · BUILD WITH AI</div>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Which AI to Use? — The <span class="hl-rose">FAFO</span> Guide</h2>
+      <p class="mr-p">
+        Tools sit on two axes: how much you have to tinker (<strong>F*** around</strong>) vs. how much real output you get (<strong>Find out</strong>):
+      </p>
+      <ul class="mr-list">
+        <li><strong>OpenRouter (Highest Ceiling):</strong> Serves every Claude model plus 300+ others over one raw API. Unlimited power if you build your own harness.</li>
+        <li><strong>Claude Code:</strong> Goated terminal-native coding agent—low setup friction, absurdly strong multi-file debugging and refactoring.</li>
+        <li><strong>Cursor &amp; Windsurf:</strong> Reliable daily-driver AI IDEs with fast autocomplete and sensible guardrails.</li>
+        <li><strong>OpenCode &amp; Aider:</strong> Strong open-source terminal agents for clean git diffs.</li>
+        <li><strong>v0 / Lovable / Bolt / Replit:</strong> Great for fast UI blocks and hackathon prototypes; hit a wall as custom backend logic grows.</li>
+        <li><strong>Ollama / MLX:</strong> Run open-weights models locally offline for $0 API cost.</li>
+        <li><strong>Watch out for hype traps:</strong> Tools like <em>AutoGPT</em>, <em>Qoder</em>, or <em>Antigravity</em> look flashy in demos but often burn time rewriting files you didn't ask them to touch.</li>
+      </ul>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Write a <span class="hl-teal">Mini Spec</span>, Not a <span class="hl-rose">Wish</span></h2>
+      <div class="mr-subcard card-rose" style="margin-bottom:12px;">
+        <span class="badge rose">✕ THE WISH</span>
+        <p class="mr-p-sm mono" style="margin:6px 0 0;">"build me 3d timer app with dark mode and make it clean"</p>
+      </div>
+      <p class="mr-p">Treat an AI coding agent like a fast junior dev with zero memory of your repo. Give it 4 things:</p>
+      <ol class="mr-list">
+        <li><strong>Point at real files:</strong> Tag <code>@TimerScreen.tsx</code> so it copies your real types and styles instead of guessing.</li>
+        <li><strong>One small diff at a time:</strong> Ask for one feature you can review in 60 seconds, commit when it works, then move on.</li>
+        <li><strong>Explicit guardrails:</strong> Spell out what NOT to touch (e.g. "zero new npm packages, keep state local").</li>
+        <li><strong>Force self-verification:</strong> Ask for a 3-bullet plan before big edits and tell it to run <code>npx tsc --noEmit</code> afterward.</li>
+      </ol>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">Always Read the Diff: Spot the <span class="hl-rose">AI Bug</span></h2>
+      <div class="mr-error-box">
+        Error: Text strings must be rendered within a &lt;Text&gt; component.
+      </div>
+      <p class="mr-p-sm" style="margin-top:10px;">
+        AI trains on millions of web React repos where <code>&lt;div&gt;Time: 01:24&lt;/div&gt;</code> works. In React Native, raw text inside <code>&lt;View&gt;</code> crashes immediately:
+      </p>
+      <pre class="code-box mr-code">// ✕ Broken (AI's first draft)
+&lt;View&gt;Time: &#123;mm&#125;:&#123;ss&#125;&lt;/View&gt;
+
+// ✓ Fixed (wrap every string in &lt;Text&gt;)
+&lt;View&gt;&lt;Text&gt;Time: &#123;mm&#125;:&#123;ss&#125;&lt;/Text&gt;&lt;/View&gt;</pre>
+      <p class="mr-p-sm muted" style="margin-top:8px; margin-bottom:0;">
+        AI writes code 10× faster—so <strong>reading diffs and knowing platform rules</strong> is what turns a broken draft into a shipped app.
+      </p>
+    </section>
+
+    <section class="card mr-card">
+      <h2 class="mr-h2">When Something Breaks — <span class="hl-yellow">4 Simple Steps</span></h2>
+      <p class="mr-p">Stop typing <em>"it broke, fix pls"</em>. Do this instead:</p>
+      <ol class="mr-list">
+        <li><strong>Repeat It:</strong> Tap the exact same button again. If you can't trigger the bug on purpose, you won't know when it's fixed.</li>
+        <li><strong>Read Line 1:</strong> Ignore the 40 scary lines below it. Grab the top error message and the file name + line number (like <code>TimerScreen.tsx:24</code>).</li>
+        <li><strong>Give 3 Clues:</strong> Tell AI what you <em>clicked</em>, what you <em>expected</em>, and that <em>1 red error line</em>.</li>
+        <li><strong>Test &amp; Skim:</strong> Tap the button again to verify—and skim the edit so AI didn't just delete your feature to hide the error.</li>
+      </ol>
+    </section>
+  </article>
+
+  <!-- Closing Footer -->
+  <footer class="card card-yellow mr-footer">
+    <div style="font-family:var(--font-display); font-size:1.55rem; font-weight:700;">Now Go Ship It.</div>
+    <p class="mr-p-sm" style="margin:6px 0 10px;">
+      Understand the stack. Design for scale. Ship fast with AI—and always read the diff.
+    </p>
+    <div class="mono small" style="font-weight:700;">Anuvab Das · App Lead, IgniteX · Ex-Volvo SWE</div>
+    <div class="small muted" style="margin-top:6px;">Open this URL on a laptop or desktop for all 29 interactive slides.</div>
+  </footer>
+</div>
